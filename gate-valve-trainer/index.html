@@ -20,9 +20,13 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 .labels{position:absolute!important;inset:0;pointer-events:none}
 .lab{pointer-events:auto;cursor:pointer;font:600 13px/1.2 Barlow,sans-serif;color:#fff;background:rgba(10,22,30,.78);border:1px solid var(--line);border-radius:6px;padding:3px 7px;white-space:nowrap;transform:translateY(-14px)}
 .lab.hl{border-color:var(--gas);color:var(--gas)}
-.top{position:fixed;left:16px;top:14px;right:412px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.top{position:fixed;left:16px;top:14px;right:412px;display:flex;justify-content:flex-end;align-items:flex-start;gap:12px;pointer-events:none}
 .top>*{pointer-events:auto}
-.top>div:first-child{background:rgba(13,24,32,.82);border:1px solid var(--line);border-radius:12px;padding:8px 14px;backdrop-filter:blur(6px)}
+.tb button{background:rgba(16,34,44,.88);backdrop-filter:blur(6px)}
+body.fs .panel{display:none}body.fs .top{right:16px}
+#mini{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);gap:8px;align-items:center;background:rgba(13,24,32,.88);border:1px solid var(--line);border-radius:12px;padding:6px;max-width:calc(100vw - 24px)}
+body.fs.mt #mini{display:flex}
+#mini span{font:600 14px Barlow,sans-serif;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h1{font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.01em}
 h1 i{font-style:normal;color:var(--gas)}
 .top p{margin:4px 0 0;color:var(--mute);font-size:14px}
@@ -71,6 +75,8 @@ p{margin:6px 0}
 .sn{font-size:14px;color:var(--mute)}
 .empty{color:var(--mute);border:1px dashed var(--line);border-radius:10px;padding:14px;text-align:center}
 .say{pointer-events:none;font:600 13px/1.25 Barlow,sans-serif;background:#f2b705;color:#1a1400;padding:4px 9px;border-radius:8px;max-width:230px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.callout{pointer-events:none;font:700 15px/1.25 Barlow,sans-serif;color:#fff;background:rgba(8,20,28,.9);border:2px solid var(--gas);border-radius:9px;padding:6px 11px;white-space:nowrap;transform:translateY(-26px);box-shadow:0 3px 12px rgba(0,0,0,.4)}
+.callout::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--gas);border-bottom:0}
 .say small{display:block;font-size:11px;font-weight:500;opacity:.75}
 .say.b{background:#3fd0ff;color:#06222e}
 .crew{display:grid;gap:6px;margin:10px 0}
@@ -86,6 +92,7 @@ p{margin:6px 0}
  .panel{left:0;right:0;bottom:0;top:auto;width:auto;height:46vh;border-radius:16px 16px 0 0;border-bottom:0}
  .read b{font-size:19px}
  #toast{top:64px}
+ .callout{font-size:12px;white-space:normal;max-width:220px;text-align:center}
  .say{font-size:11px;max-width:150px;padding:3px 7px}
 }
 @media(prefers-reduced-motion:reduce){.prog i{transition:none}}
@@ -97,8 +104,7 @@ p{margin:6px 0}
 <body>
 <div id="view"></div>
 <header class="top">
- <div><h1>Gate valve <i>trainer</i></h1><p>Generic 24″ Class 600 gas-line gate valve with electric actuator</p></div>
- <div class="tb"><button id="home">Reset view</button><span id="vrslot"></span></div>
+ <div class="tb"><button id="home">Reset view</button><button id="fsbtn">Full screen</button><span id="vrslot"></span></div>
 </header>
 <aside class="panel" id="panel">
  <nav class="tabs"><button data-t="operate" class="on">Operate</button><button data-t="explore">Parts</button><button data-t="maintain">Maintain</button></nav>
@@ -150,6 +156,7 @@ p{margin:6px 0}
   </section>
  </div>
 </aside>
+<div id="mini"><button id="mprev">Back</button><span id="mstep"></span><button id="mnext" class="primary">Next</button></div>
 <div id="toast" role="status"></div>
 <script type="module">
 import * as THREE from 'three';
@@ -185,42 +192,43 @@ const INFO={
  mcc:['MCC and RTU panel. Holds the motor supply breaker (the isolation point for lock-out) and the RTU that links the actuator to SCADA.','Panel in the substation or shelter',['Isolation point for LOTO','Check breaker and indicator lamps'],['Tripped feeder','Communication fault']]
 };
 const W=(x,z,y=-1.3)=>({a:'walk',to:[x,y,z]}), D=(p,say,o={})=>({a:'do',p,say,...o}), cl=x=>Math.max(0,Math.min(1,x));
+const FB=[4.93,-.05,2.33],CB=[-.45,.2,-.72],FL=[2.6,.55,1.8],CL=[.75,.25,.65],FD=[.08,-.92,.02],CD=[.85,.15,.25];
 const STAR=[0,6,3,9,1,7,4,10,2,8,5,11];
 const STEPS=[
  {t:'Permit and preparation',d:'The crew holds a toolbox talk, reviews the job safety analysis and vendor manual, and gets the permit to work signed. Tools are laid out and the work area is barricaded.',s:'',hl:[],v:'permit',init:{cut:false},
-  A:[W(.7,2.3),D('talk','Reviewing the job safety analysis',{m:'nod',fp:[1.7,2.3]})],
+  A:[W(.7,2.3),D('talk','Reviewing the job safety analysis',{fo:[1.2,.35,2.3],cd:[.4,.15,2.4],m:'nod',fp:[1.7,2.3]})],
   B:[W(1.7,2.3),D('clip','Issuing the permit to work',{m:'write',tool:['clipboard'],fp:[.7,2.3]})]},
  {t:'Isolate actuator power (LOTO)',d:'The technician opens the actuator feeder breaker at the MCC and fits a personal lock and danger tag. Then he tries to start the valve from the local control station to prove it is dead.',s:'Lock and tag at the isolation point. Never rely on the Stop button.',hl:['mcc','cables','lcs','actuator'],v:'loto',init:{},
-  A:[W(4.5,2.65),D('reachMid','Opening the feeder breaker',{m:'press',fp:[5.4,2.65],d:2.2,end:()=>{S.power=false;S.running=false;}}),D('reachMid','Fitting personal lock and danger tag',{tool:['padlock'],fp:[5.4,2.65],d:2.6,end:()=>{S.locked=true;}}),W(2.6,2.3),D('reachMid','Try-start at the LCS: no response, so it is proven dead',{m:'press',fp:[2.6,1.5]})],
+  A:[W(4.5,2.65),D('reachMid','Opening the feeder breaker',{fo:FB,cd:CB,note:()=>S.power?'Feeder breaker: ON':'Feeder breaker switched OFF: red lamp on',m:'press',fp:[5.4,2.65],d:2.2,end:()=>{S.power=false;S.running=false;}}),D('reachMid','Fitting personal lock and danger tag',{fo:FB,cd:CB,note:()=>S.locked?'Personal lock and DANGER tag fitted':'Fitting lock and tag to the breaker',tool:['padlock'],fp:[5.4,2.65],d:2.6,end:()=>{S.locked=true;}}),W(2.6,2.3),D('reachMid','Try-start at the LCS: no response, so it is proven dead',{fo:FL,cd:CL,note:'OPEN pressed: no movement, power proven dead',m:'press',fp:[2.6,1.5]})],
   B:[W(3.6,3.4),D('clip','Witnessing the isolation',{m:'write',tool:['clipboard'],fp:[4.6,2.6]})]},
  {t:'Isolate and depressurise',d:'With the upstream and downstream block valves closed and the section blown down, the technician opens the body drain/vent to bleed the cavity. The standby gas-tests until the reading is zero.',s:'Natural gas: control ignition sources and gas-test before breaking any joint.',hl:['pipeU','pipeD','drain'],v:'drain',init:{power:false,locked:true},
-  A:[W(.05,.8),D('crouch','Opening the body drain/vent',{m:'turn',fp:[0,0],d:3,end:()=>{S.drain=true;S.gas=false;}}),D('crouch','Bleeding the cavity down to zero',{m:'look',fp:[0,0]})],
+  A:[W(.05,.8),D('crouch','Opening the body drain/vent',{fo:FD,cd:CD,note:()=>S.drain?'Drain valve: OPEN':'Turning the drain handle a quarter turn',m:'turn',fp:[0,0],d:3,end:()=>{S.drain=true;S.gas=false;}}),D('crouch','Bleeding the cavity down to zero',{fo:FD,cd:CD,note:()=>gasLevel>.04?`Venting gas: ${Math.round(70*gasLevel)} bar left`:'Cavity at 0 bar: safe',m:'look',fp:[0,0]})],
   B:[W(-.8,1.1),D('detector',()=>gasLevel>.6?'Gas test at the drain: gas present':gasLevel>.04?`Gas test: ${Math.max(1,Math.round(gasLevel*40))}% LEL and falling`:'Gas test: 0% LEL, gas free',{tool:['detector'],m:'sweep',fp:[0,0]})]},
  {t:'External inspection',d:'The technician checks the body coating, both flanges and all bolting for corrosion, missing nuts and leak stains. The standby records the findings.',s:'',hl:['body','fBoltsU','fBoltsD','bBolts'],v:'inspect',init:{power:false,locked:true,gas:false,drain:true},
-  A:[W(-1.3,1.05),D('reachMid','Checking upstream flange bolting',{tool:['flashlight'],m:'look',fp:[-1.1,0],d:3.5}),W(0,1),D('crouch','Checking body, coating and drain',{tool:['flashlight'],m:'look',fp:[0,0],d:3.5}),W(1.3,1.05),D('reachMid','Checking downstream flange bolting',{tool:['flashlight'],m:'look',fp:[1.1,0]})],
+  A:[W(-1.3,1.05),D('reachMid','Checking upstream flange bolting',{fo:[-1.14,.3,.62],cd:[.35,.35,1.1],note:'Bolts, gasket and coating: no leaks or corrosion',tool:['flashlight'],m:'look',fp:[-1.1,0],d:3.5}),W(0,1),D('crouch','Checking body, coating and drain',{fo:[0,-.5,.55],cd:[.55,.3,1.1],note:'Body coating and drain: condition OK',tool:['flashlight'],m:'look',fp:[0,0],d:3.5}),W(1.3,1.05),D('reachMid','Checking downstream flange bolting',{fo:[1.14,.3,.62],cd:[-.35,.35,1.1],note:'Bolts, gasket and coating: no leaks or corrosion',tool:['flashlight'],m:'look',fp:[1.1,0]})],
   B:[W(-2.4,2.6),D('clip','Recording findings',{tool:['clipboard'],m:'write',fp:[0,.5]})]},
  {t:'Stem packing',d:'From the work platform, the technician checks the gland for leak staining and tightens the gland nuts evenly in small steps. If no adjustment is left, the packing rings are replaced with staggered joints.',s:'Use the platform with handrails. No standing on the valve or pipe.',hl:['packing','gland','stem'],v:'platform',init:{power:false,locked:true,gas:false,drain:true},
-  A:[W(0,.95,.9),D('reachMid','Tightening the gland nuts evenly',{tool:['spanner'],m:'turn',fp:[0,0]})],
+  A:[W(0,.95,.9),D('reachMid','Tightening the gland nuts evenly',{fo:[0,2.1,.18],cd:[.6,.35,.75],note:'Gland nuts: a small turn each side, evenly',tool:['spanner'],m:'turn',fp:[0,0]})],
   B:[W(1,3.3),D('talk','Standby at the platform stairs',{m:'look',fp:[0,1.2]})]},
  {t:'Lubricate stem and check actuator',d:'The technician greases the stem, then checks the actuator gearbox lubricant, cable glands, enclosure seals and handwheel declutch.',s:'',hl:['stem','actuator','yoke'],v:'act2',init:{power:false,locked:true,gas:false,drain:true},
-  A:[W(0,.95,.9),D('reachUp','Greasing the stem',{tool:['grease'],m:'pump',fp:[0,0],d:5}),D('reachUp','Checking actuator oil level and cable glands',{tool:['flashlight'],m:'look',fp:[0,0]})],
+  A:[W(0,.95,.9),D('reachUp','Greasing the stem',{fo:[0,2.65,.06],cd:[.6,.2,.75],note:'Grease applied to the stem',tool:['grease'],m:'pump',fp:[0,0],d:5}),D('reachUp','Checking actuator oil level and cable glands',{fo:[0,3.35,.3],cd:[.75,.15,.85],note:()=>`Actuator display ${Math.round(S.opening*100)}%: oil and glands OK`,tool:['flashlight'],m:'look',fp:[0,0]})],
   B:[W(1,3.3),D('talk','Standby at the platform stairs',{m:'look',fp:[0,1.2]})]},
  {t:'Seat sealant injection',d:'If the valve was passing, the technician connects the injection gun to the seat fitting. The standby pumps valve cleaner and then sealant to the volume the vendor specifies. Where the SOP allows, this is done with the valve in service.',s:'Check each fitting check valve before connecting. Never remove a fitting under pressure.',hl:['sealant','seatU','seatD'],v:'sealant',init:{power:false,locked:true,gas:false,drain:true},
-  A:[W(.75,.75),D('gunUp','Injecting sealant into the seat fitting',{tool:['injgun'],m:'press',fp:[.66,0]})],
+  A:[W(.75,.75),D('gunUp','Injecting sealant into the seat fitting',{fo:[.66,.52,0],cd:[.55,.3,.8],note:'Sealant going into the seat through the fitting',tool:['injgun'],m:'press',fp:[.66,0]})],
   B:[W(1.75,1.95),D('pump','Pumping sealant to the vendor volume',{m:'pump',fp:[1.6,1.45]})]},
  {t:'Overhaul internals (if needed)',d:'If the seats still pass or the packing cannot be sealed: remove the bonnet nuts, then the crane lifts the bonnet, yoke, actuator, stem and gate out as one assembly and sets it down on timbers. The crew inspects the seats, cavity and gate faces.',s:'Rated lifting gear, one signaller, tag line for control. Nobody stands under a suspended load.',hl:['gate','seatU','seatD','gasket','bonnet'],v:'lift',init:{power:false,locked:true,gas:false,drain:true,elec:false},
-  A:[W(0,.95,.9),D('crouch','Removing the bonnet nuts',{tool:['impact'],m:'impact',fp:[0,0],until:9}),W(-1.3,2.4),D('guide','Steadying the load with a tag line',{cam:'wide',tl:true,m:'look',fp:[-1.3,0],until:24.5}),W(0,.95,.9),D('reachLow','Inspecting the seats and body cavity',{tool:['flashlight'],m:'look',fp:[0,0]})],
+  A:[W(0,.95,.9),D('crouch','Removing the bonnet nuts',{fo:[0,1.34,.62],cd:[.6,.35,.75],note:()=>`Bonnet nuts removed: ${Math.round(cl((stepT-7)/2)*12)} of 12`,tool:['impact'],m:'impact',fp:[0,0],until:9}),W(-1.3,2.4),D('guide','Steadying the load with a tag line',{cam:'wide',tl:true,m:'look',fp:[-1.3,0],until:24.5}),W(0,.95,.9),D('reachLow','Inspecting the seats and body cavity',{fo:[0,1.1,0],cd:[.55,1,.9],note:'Seats and cavity: check for scoring, debris, corrosion',tool:['flashlight'],m:'look',fp:[0,0]})],
   B:[W(1.5,3.3),D('signal','Signalling the crane: hoist and travel',{m:'wave',fp:[0,0],until:24.5}),W(-1.5,2.9),D('crouch','Checking the gate faces for scoring',{tool:['flashlight'],m:'look',fp:[-2.6,1.6]})],
   fx:t=>{S.bolts=cl((t-7)/2);S.lift=cl((t-12)/12);}},
  {t:'Reassemble and torque',d:'The technician fits a new bonnet gasket. The crane lowers the assembly back onto the studs. The nuts are fitted and torqued in a cross pattern in stages up to the specified torque.',s:'Never reuse a gasket. Keep clear while the load is moving.',hl:['gasket','bonnet'],v:'reasm',init:{power:false,locked:true,gas:false,drain:true,elec:false,lift:1,bolts:1},
-  A:[W(0,.95,.9),D('crouch','Fitting a new bonnet gasket',{m:'look',fp:[0,0],until:5}),W(-1.3,2.4),D('guide','Steadying the load with a tag line',{cam:'wide',tl:true,m:'look',fp:[-1.3,0],until:21}),W(0,.95,.9),D('reachMid','Lining up the bonnet on the studs',{m:'look',fp:[0,0],until:25}),D('crouch','Fitting the studs and nuts',{tool:['spanner'],m:'turn',fp:[0,0],until:27}),D('crouch',t=>t>=39?'Torque complete: all 12 nuts':`Star-pattern torque: nut ${Math.min(12,Math.floor(t-27)+1)} of 12`,{tool:['torque'],m:'torque',fp:[0,0]})],
+  A:[W(0,.95,.9),D('crouch','Fitting a new bonnet gasket',{fo:[0,1.19,.5],cd:[.55,.5,.8],note:'New spiral-wound gasket on the body flange',m:'look',fp:[0,0],until:5}),W(-1.3,2.4),D('guide','Steadying the load with a tag line',{cam:'wide',tl:true,m:'look',fp:[-1.3,0],until:21}),W(0,.95,.9),D('reachMid','Lining up the bonnet on the studs',{fo:[0,1.3,.55],cd:[.6,.45,.85],note:'Bonnet landing on the gasket',m:'look',fp:[0,0],until:25}),D('crouch','Fitting the studs and nuts',{fo:[0,1.34,.6],cd:[.55,.4,.8],note:'Nuts run down hand-tight',tool:['spanner'],m:'turn',fp:[0,0],until:27}),D('crouch',t=>t>=39?'Torque complete: all 12 nuts':`Star-pattern torque: nut ${Math.min(12,Math.floor(t-27)+1)} of 12`,{fo:[0,1.34,.6],cd:[.5,.45,.8],note:()=>{const k=Math.floor(stepT-27);return k>=12?'All 12 nuts at full torque':`Torquing nut ${Math.max(1,k+1)} in star order`;},tool:['torque'],m:'torque',fp:[0,0]})],
   B:[W(1.5,3.3),D('signal','Signalling the crane: lower slowly',{m:'wave',fp:[0,0],until:23}),D('clip','Recording torque values',{tool:['clipboard'],m:'write',fp:[0,.8]})],
   fx:t=>{S.lift=1-cl((t-9)/14);S.bolts=1-cl((t-25)/2);const k=Math.floor(t-27);bbN.forEach((m,i)=>{const o=STAR.indexOf(i);m.material.emissive.setHex(t<27?0:o<k?0x5fd38d:o===k?0x3fd0ff:0xf2b705);m.material.emissiveIntensity=t<27?0:o===k?1.2:.5;});}},
  {t:'Restore power and function test',d:'The technician removes his lock and tag and closes the breaker. He strokes the valve fully open and closed from the LCS. The standby times the stroke and confirms the limit switches and position feedback.',s:'Confirm everyone is clear of moving parts before operating.',hl:['actuator','lcs','cables'],v:'function',init:{power:false,locked:true,gas:false,drain:true},
-  A:[W(4.5,2.65),D('reachMid','Removing personal lock and tag',{tool:['padlock'],fp:[5.4,2.65],d:2.5,ev:()=>{S.locked=false;}}),D('reachMid','Closing the feeder breaker',{m:'press',fp:[5.4,2.65],d:2,end:()=>{S.power=true;}}),W(2.6,2.3),D('reachMid','Stroking the valve open and closed',{cam:'wide',m:'press',fp:[2.6,1.5],ev:()=>{S.cycle=true;}})],
+  A:[W(4.5,2.65),D('reachMid','Removing personal lock and tag',{fo:FB,cd:CB,note:()=>S.locked?'Removing lock and tag':'Lock and tag removed',tool:['padlock'],fp:[5.4,2.65],d:2.5,ev:()=>{S.locked=false;}}),D('reachMid','Closing the feeder breaker',{fo:FB,cd:CB,note:()=>S.power?'Feeder breaker: ON, green lamp lit':'Switching the breaker ON',m:'press',fp:[5.4,2.65],d:2,end:()=>{S.power=true;}}),W(2.6,2.3),D('reachMid','Pressing OPEN and CLOSE at the LCS',{fo:FL,cd:CL,m:'press',fp:[2.6,1.5],d:8,ev:()=>{S.cycle=true;},note:()=>S.running?(S.target>S.opening?'OPEN pressed: green lamp, valve opening':'CLOSE pressed: red lamp, valve closing'):'Valve at its limit: stopped'}),D('reachMid','Watching the valve stroke',{cam:'wide',m:'look',fp:[0,0]})],
   B:[W(1.2,2.8),D('clip','Timing the stroke and checking limit switches',{tool:['clipboard'],m:'write',fp:[0,0]})]},
  {t:'Re-pressurise and leak test',d:'The technician closes the body drain and slowly re-pressurises the section while watching the gauge. The standby gas-tests every joint, and the permit is closed with the valve back in normal service.',s:'Pressurise slowly. Keep clear of joints during the first pressurisation.',hl:['body','gland','fBoltsU','fBoltsD'],v:'leak',init:{gas:false,drain:true},
-  A:[W(.05,.8),D('crouch','Closing the body drain',{m:'turn',fp:[0,0],d:3,end:()=>{S.drain=false;}}),W(-3,1),D('reachMid','Re-pressurising slowly, watching the gauge',{m:'look',fp:[-3.4,0],ev:()=>{S.gas=true;}})],
+  A:[W(.05,.8),D('crouch','Closing the body drain',{fo:FD,cd:CD,note:()=>S.drain?'Closing the drain':'Drain valve: CLOSED',m:'turn',fp:[0,0],d:3,end:()=>{S.drain=false;}}),W(-3,1),D('reachMid','Re-pressurising slowly, watching the gauge',{fo:[-3.4,.8,.04],cd:[.35,.1,.85],note:()=>`Upstream gauge: ${Math.round(70*gasLevel)} bar`,m:'look',fp:[-3.4,0],ev:()=>{S.gas=true;}})],
   B:[W(-1.2,1),D('detector','Upstream flange: 0% LEL',{tool:['detector'],m:'sweep',fp:[-1.14,0],until:13}),W(0,1.6),W(1.2,1),D('detector','Downstream flange: 0% LEL',{tool:['detector'],m:'sweep',fp:[1.14,0],until:19}),W(.45,.95),D('gunUp','Bonnet joint and stem: 0% LEL',{tool:['detector'],m:'sweep',fp:[0,0],until:24}),W(1.6,2.5),D('clip','No leaks found: closing the permit',{tool:['clipboard'],m:'write',fp:[0,.5]})]}
 ];
 const VIEWS={home:[[6,3.2,8.5],[0,1.2,0]],exploded:[[8,5.5,12],[0,3.2,0.4]],top:[[2.2,2.7,3.2],[0,1.9,0]],act:[[2.6,4,3.6],[0,3.1,0]],body:[[2.8,.9,3.8],[0,.1,0]],bonnet:[[2.6,2.2,3.4],[0,1.3,0]],elec:[[7,2.4,8],[2.8,0,1.4]],permit:[[3.8,1,6.4],[1,-.4,2]],loto:[[1.6,1.3,6.6],[4.2,-.3,2.4]],drain:[[2.6,0,4.4],[-.2,-.7,.7]],inspect:[[4.6,1.4,6.4],[.2,-.3,.9]],platform:[[3.6,2.6,5],[0,1.3,.6]],act2:[[3.2,3.6,4.8],[0,2.4,.4]],sealant:[[4.4,2.3,5.4],[.9,-.5,.9]],lift:[[7,4.2,9],[-1,1.4,.8]],reasm:[[6.4,3.8,8.4],[-.8,1.2,.8]],function:[[6.8,2,7.5],[2.2,.2,1.4]],leak:[[3,1.5,7],[-.6,-.3,.8]]};
@@ -304,7 +312,7 @@ const rbox=(x,y,z,r)=>new RoundedBoxGeometry(x,y,z,4,r);
 function rrect(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
 const parts=[],byId={},pickables=[];
 function part(id,name,short,ex,anchor,info){const g=new THREE.Group();world.add(g);const p={id,name,short,g,ex:new V(...ex),info:INFO[info||id],mats:[],moves:false};const d=document.createElement('div');d.className='lab';d.textContent=short;d.addEventListener('click',()=>select(p));p.labEl=d;p.lab=new CSS2DObject(d);p.lab.position.set(...anchor);g.add(p.lab);parts.push(p);byId[id]=p;return p;}
-function add(p,geo,k,pos=[0,0,0],rot=null,clip=false,parent=null){const ms=Array.isArray(k)?k.map(q=>mat(q,clip)):typeof k==='string'?mat(k,clip):k;const m=new THREE.Mesh(geo,ms);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=m.receiveShadow=true;m.userData.part=p;(parent||p.g).add(m);p.mats.push(...[].concat(ms));pickables.push(m);return m;}
+function add(p,geo,k,pos=[0,0,0],rot=null,clip=false,parent=null){const ms=Array.isArray(k)?k.map(q=>mat(q,clip)):typeof k==='string'?mat(k,clip):k;const m=new THREE.Mesh(geo,ms);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=m.receiveShadow=true;m.userData.part=p;(parent||p.g).add(m);for(const q of [].concat(ms)){if(q.userData.op===undefined)q.userData.op=q.opacity;if(q.userData.tr===undefined)q.userData.tr=q.transparent;}p.mats.push(...[].concat(ms));pickables.push(m);return m;}
 const BI=['body','interior'];
 function nut(p,pos,rotZ,r=.042,h=.042){return add(p,rotZ?cylX(r,h,6):cyl(r,h,6),'nut',pos);}
 
@@ -387,12 +395,16 @@ for(const s of[-1,1]){const p=part(s<0?'fBoltsU':'fBoltsD',`Flange bolting and g
 const lcs=part('lcs','Local control station (LCS)','LCS',[0,0,0],[2.6,.82,1.7]);
 add(lcs,box(.08,1.7,.08),'galv',[2.6,-.45,1.6]);add(lcs,box(.3,.02,.3),'galv',[2.6,-1.29,1.6]);
 add(lcs,rbox(.36,.46,.18,.02),'ss',[2.6,.5,1.7]);
-add(lcs,cylZ(.035,.03,16),'green',[2.52,.6,1.8]);add(lcs,cylZ(.035,.03,16),'red',[2.68,.6,1.8]);add(lcs,cylZ(.035,.03,16),'yellow',[2.6,.42,1.8]);add(lcs,box(.03,.07,.02),'black',[2.6,.7,1.805]);
+const lcsG=add(lcs,cylZ(.035,.03,16),'green',[2.52,.6,1.8]),lcsR=add(lcs,cylZ(.035,.03,16),'red',[2.68,.6,1.8]),lcsY=add(lcs,cylZ(.035,.03,16),'yellow',[2.6,.42,1.8]);
+add(lcs,new THREE.PlaneGeometry(.34,.44),new THREE.MeshBasicMaterial({map:ctex(256,332,(x,w,h)=>{x.fillStyle='#bfc5c9';x.fillRect(0,0,w,h);x.fillStyle='#111';x.textAlign='center';x.font='bold 22px sans-serif';x.fillText('OPEN',.26*w,.42*h);x.fillText('CLOSE',.74*w,.42*h);x.fillText('STOP',.5*w,.84*h);x.font='bold 17px sans-serif';x.fillText('LOCAL  |  REMOTE',.5*w,.2*h);},null,true)}),[2.6,.5,1.797]);add(lcs,box(.03,.07,.02),'black',[2.6,.7,1.805]);
 const mcc=part('mcc','MCC / RTU panel','MCC / RTU',[0,0,0],[5.2,.8,2.6]);
-add(mcc,rbox(.5,1.9,1,.02),'panel',[5.2,-.35,2.6]);add(mcc,box(.01,1.7,.01),'actDark',[4.945,-.35,2.6]);add(mcc,box(.03,.18,.03),'black',[4.94,-.3,2.95]);
+add(mcc,rbox(.5,1.9,1,.02),'panel',[5.2,-.35,2.6]);add(mcc,box(.01,1.7,.01),'actDark',[4.945,-.35,2.6]);add(mcc,box(.03,.18,.03),'galv',[4.94,-.3,2.95]);
 for(let i=0;i<5;i++)add(mcc,box(.01,.015,.3),'actDark',[4.945,-.9+i*.04,2.3]);
-add(mcc,cylX(.03,.02,12),'green',[4.94,.35,2.25]);add(mcc,cylX(.03,.02,12),'red',[4.94,.35,2.35]);
-const breaker=new THREE.Group();breaker.position.set(4.935,-.05,2.3);mcc.g.add(breaker);add(mcc,box(.04,.14,.03).translate(0,.05,0),'black',[0,0,0],null,false,breaker);add(mcc,box(.02,.2,.08),'actDark',[4.945,-.05,2.3]);
+const mccG=add(mcc,cylX(.03,.02,12),'green',[4.94,.35,2.25]),mccR=add(mcc,cylX(.03,.02,12),'red',[4.94,.35,2.35]);
+add(mcc,new THREE.PlaneGeometry(.34,.08),new THREE.MeshBasicMaterial({map:ctex(256,60,(x,w,h)=>{x.fillStyle='#e9ece9';x.fillRect(0,0,w,h);x.fillStyle='#111';x.font='bold 24px sans-serif';x.textAlign='center';x.fillText('ACTUATOR FEEDER',w/2,40);},null,true)}),[4.943,.18,2.32],[0,-Math.PI/2,0]);
+add(mcc,new THREE.PlaneGeometry(.08,.26),new THREE.MeshBasicMaterial({map:ctex(64,208,(x,w,h)=>{x.fillStyle='#f2b705';x.fillRect(0,0,w,h);x.fillStyle='#111';x.font='bold 20px sans-serif';x.textAlign='center';x.fillText('ON',32,26);x.fillText('OFF',32,196);},null,true)}),[4.933,-.05,2.3],[0,-Math.PI/2,0]);
+[mccG,mccR,lcsG,lcsR,lcsY].forEach(m=>m.material.userData.keep=true);
+const breaker=new THREE.Group();breaker.position.set(4.935,-.05,2.3);mcc.g.add(breaker);add(mcc,box(.04,.14,.03).translate(0,.05,0),'red',[0,0,0],null,false,breaker);add(mcc,box(.02,.2,.08),'actDark',[4.945,-.05,2.3]);
 const lockG=new THREE.Group();mcc.g.add(lockG);
 {const tag=ctex(64,128,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#c8102e';x.fillRect(0,0,w,46);x.fillStyle='#fff';x.font='bold 15px sans-serif';x.textAlign='center';x.fillText('DANGER',32,30);x.fillStyle='#111';x.font='bold 12px sans-serif';['DO NOT','OPERATE','—','LOCKED','OUT'].forEach((t,i)=>x.fillText(t,32,64+i*14));},null,true);
  const pl=new THREE.Mesh(box(.025,.06,.05),mat('red'));pl.position.set(4.91,-.06,2.37);lockG.add(pl);const sh=new THREE.Mesh(new THREE.TorusGeometry(.018,.005,6,12,Math.PI),mat('steel'));sh.position.set(4.91,-.03,2.37);sh.rotation.y=Math.PI/2;lockG.add(sh);
@@ -535,7 +547,8 @@ function updActor(a,dt){const ac=a.q[a.i];if(!ac)return;a.t+=dt;a.tm+=dt;let P;
 const UPP=new Set(['bonnet','packing','gland','yoke','actuator','stem','gate']),LV=new V(),BV=new V(),wv=new V(),wv2=new V();
 function liftVec(L,o){const dyF=-1.06-(-.35+.7*S.opening),P1=[0,1.7,0],P2=[-2.6,1.7,1.6],P3=[-2.6,dyF,1.6];let a,b,u;if(L<.35){a=[0,0,0];b=P1;u=L/.35;}else if(L<.7){a=P1;b=P2;u=(L-.35)/.35;}else{a=P2;b=P3;u=(L-.7)/.3;}u=ease(Math.min(1,u));return o.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);}
 const toLocal=(obj,x,y,z,o)=>{o.set(x,y,z);obj.localToWorld(o);return world.worldToLocal(o);};
-function crewTick(dt,now){const on=S.tab==='maintain'&&S.step>=0;crew.visible=on;A.ob.visible=on&&!!A.txt;B.ob.visible=on&&!!B.txt;
+const calloutEl=document.createElement('div');calloutEl.className='callout';const calloutObj=new CSS2DObject(calloutEl);calloutObj.visible=false;world.add(calloutObj);
+function crewTick(dt,now){const on=S.tab==='maintain'&&S.step>=0;crew.visible=on;calloutObj.visible=false;A.ob.visible=on&&!!A.txt;B.ob.visible=on&&!!B.txt;
  if(!on){spot.intensity=0;return;}
  stepT+=dt;updActor(A,dt);updActor(B,dt);
  const st=S.step;plat.visible=(st>=4&&st<=8)||A.root.position.y>-1.2||B.root.position.y>-1.2;timbers.visible=st===7||st===8;pumpG.visible=st===6;
@@ -548,17 +561,19 @@ function crewTick(dt,now){const on=S.tab==='maintain'&&S.step>=0;crew.visible=on
  const fl=A.tools.flashlight;if(fl&&fl.visible){fl.localToWorld(wv.set(0,-.2,.02));spot.position.copy(wv);fl.localToWorld(wv2.set(0,-1.4,.02));spot.target.position.copy(wv2);spot.intensity=25;}else spot.intensity=0;
  const emit=S.drain&&gasLevel>.03;for(let i=0;i<puffN;i++){puffL[i]+=dt;if(puffL[i]>1.5){if(emit){puffL[i]=0;puffP[i*3]=.1;puffP[i*3+1]=-.9;puffP[i*3+2]=0;puffV[i].set(.3+Math.random()*.3,.25+Math.random()*.3,(Math.random()-.5)*.3);}else puffP[i*3+1]=-50;}else{puffP[i*3]+=puffV[i].x*dt;puffP[i*3+1]+=puffV[i].y*dt;puffP[i*3+2]+=puffV[i].z*dt;}}
  puffG.attributes.position.needsUpdate=true;puff.material.opacity=.45*Math.min(1,gasLevel*3);
- STEPS[st].fx&&STEPS[st].fx(stepT);}
+ STEPS[st].fx&&STEPS[st].fx(stepT);
+ {const c=A.q[A.i],on2=c&&c.a==='do'&&c.note&&c.fo&&A.t>.6;calloutObj.visible=!!on2;if(on2){const t=typeof c.note==='function'?c.note():c.note;if(calloutEl.textContent!==t)calloutEl.textContent=t;calloutObj.position.set(c.fo[0],c.fo[1]+.1,c.fo[2]);}}}
 
 /* ---------- auto camera: close-up on the work, wide when moving ---------- */
 let autoCam=true,camPause=0;const hw=new V(),dP=new V(),dT=new V();
 controls.addEventListener('start',()=>{if(S.tab==='maintain')camPause=performance.now()+9000;});
 function director(dt,now){if(!autoCam||S.tab!=='maintain'||S.step<0||renderer.xr.isPresenting||now<camPause)return false;
  const ac=A.q[A.i],mob=innerWidth/innerHeight<1,k=mob?1.7:1;
- if(ac&&ac.a==='do'&&ac.cam!=='wide'&&A.t>.6){A.J.rT.getWorldPosition(hw);const h=A.root.rotation.y,fx=Math.sin(h),fz=Math.cos(h),rx=-Math.cos(h),rz=Math.sin(h);
+ if(ac&&ac.a==='do'&&ac.cam!=='wide'&&A.t>.6&&ac.fo){dT.set(...ac.fo);dP.set(ac.fo[0]+ac.cd[0]*k,ac.fo[1]+ac.cd[1]*k,ac.fo[2]+ac.cd[2]*k);}
+ else if(ac&&ac.a==='do'&&ac.cam!=='wide'&&A.t>.6){A.J.rT.getWorldPosition(hw);const h=A.root.rotation.y,fx=Math.sin(h),fz=Math.cos(h),rx=-Math.cos(h),rz=Math.sin(h);
   dT.copy(hw);dP.set(hw.x+(-fx*1.3+rx*1.05)*k,hw.y+.75*k,hw.z+(-fz*1.3+rz*1.05)*k);}
  else{const[p,t]=VIEWS[STEPS[S.step].v];dT.set(...t);dP.set(...p);if(mob)dP.sub(dT).multiplyScalar(1.7).add(dT);}
- const a=1-Math.exp(-dt*1.8);camera.position.lerp(dP,a);controls.target.lerp(dT,a);return true;}
+ const a=1-Math.exp(-dt*2.2);camera.position.lerp(dP,a);controls.target.lerp(dT,a);return true;}
 $('#autocam').onclick=()=>{autoCam=!autoCam;camPause=0;$('#autocam').setAttribute('aria-pressed',autoCam);$('#autocam').textContent=autoCam?'Auto camera: on':'Auto camera: off';};
 
 /* ---------- gas particles ---------- */
@@ -587,7 +602,7 @@ function fly(k,tgt){let[p,t]=VIEWS[k]||[null,null];if(tgt){t=tgt;p=[t[0]+2.2,t[1
 const ease=u=>u<.5?2*u*u:1-(-2*u+2)**2/2;
 
 /* ---------- UI ---------- */
-function tab(t){S.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));if(t==='maintain')goStep(S.step<0?0:S.step);else if(S.lift||S.bolts||S.locked||S.drain||!S.power||!S.gas||S.cycle||S.hl.length){Object.assign(S,{lift:0,bolts:0,locked:false,drain:false,power:true,gas:true,cycle:false,showElec:true,hl:[]});look();}ui();}
+function tab(t){S.tab=t;document.body.classList.toggle('mt',t==='maintain');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));if(t==='maintain')goStep(S.step<0?0:S.step);else if(S.lift||S.bolts||S.locked||S.drain||!S.power||!S.gas||S.cycle||S.hl.length){Object.assign(S,{lift:0,bolts:0,locked:false,drain:false,power:true,gas:true,cycle:false,showElec:true,hl:[]});look();}ui();}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 $('#b-open').onclick=()=>cmd('open');$('#b-close').onclick=()=>cmd('close');$('#b-stop').onclick=()=>cmd('stop');
 $('#hw').oninput=e=>{S.running=false;S.cycle=false;S.opening=S.target=e.target.value/100;};
@@ -607,10 +622,12 @@ function goStep(i){S.step=Math.max(0,Math.min(STEPS.length-1,i));const st=STEPS[
  Object.assign(S,{power:x.power,locked:x.locked,gas:x.gas,drain:x.drain,lift:x.lift,bolts:x.bolts,cycle:x.cycle,cut:x.cut,showElec:x.elec,opening:x.open,target:x.open,running:false,exT:0,explode:0});
  stepT=0;setScript(A,st.A);setScript(B,st.B);
  S.hl=st.hl;S.sel=null;S.iso=false;look();fly(st.v);
- $('#sn').textContent=`Step ${S.step+1} of ${STEPS.length}`;$('#pbar').style.width=((S.step+1)/STEPS.length*100)+'%';$('#st-t').textContent=st.t;$('#st-d').textContent=st.d;$('#st-s').textContent=st.s;
+ $('#sn').textContent=`Step ${S.step+1} of ${STEPS.length}`;$('#mstep').textContent=`${S.step+1}/${STEPS.length} · ${st.t}`;$('#pbar').style.width=((S.step+1)/STEPS.length*100)+'%';$('#st-t').textContent=st.t;$('#st-d').textContent=st.d;$('#st-s').textContent=st.s;
  $('#st-p').innerHTML=st.hl.map(id=>`<button class="hl" data-id="${id}">${byId[id].name}</button>`).join('');
  $('#prev').disabled=S.step===0;$('#next').textContent=S.step===STEPS.length-1?'Finish':'Next step';ui();}
-$('#prev').onclick=()=>goStep(S.step-1);$('#replay').onclick=()=>goStep(S.step);
+$('#prev').onclick=()=>goStep(S.step-1);$('#mprev').onclick=()=>$('#prev').click();$('#mnext').onclick=()=>$('#next').click();
+let fsOn=false;function setFS(on){fsOn=on;document.body.classList.toggle('fs',on);$('#fsbtn').textContent=on?'Exit full screen':'Full screen';const el=document.documentElement;try{if(on&&el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}requestAnimationFrame(resize);setTimeout(resize,300);}
+$('#fsbtn').onclick=()=>setFS(!fsOn);document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fsOn)setFS(false);else resize();});$('#replay').onclick=()=>goStep(S.step);
 $('#next').onclick=()=>{if(S.step===STEPS.length-1){toast('Procedure complete. Valve back in service.');tab('operate');S.step=-1;return;}goStep(S.step+1);};
 $('#st-p').onclick=e=>{const b=e.target.closest('button');if(b)select(byId[b.dataset.id]);};
 function readouts(){const up=70*gasLevel,dn=up*Math.min(1,Math.sqrt(flow)*1.02);
@@ -659,7 +676,7 @@ renderer.xr.addEventListener('sessionend',()=>{world.position.set(0,0,0);vpanel.
 
 /* ---------- resize (keeps the valve centred in the area not covered by the panel) ---------- */
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);labelR.setSize(w,h);const mob=w<=700;
- if(mob){const F=Math.max(200,h-panel.offsetHeight);camera.aspect=w/F;camera.setViewOffset(w,F,0,0,w,h);}else{const F=Math.max(300,w-panel.offsetWidth-32);camera.aspect=F/h;camera.setViewOffset(F,h,0,0,w,h);}camera.updateProjectionMatrix();}
+ if(mob){const F=Math.max(200,h-panel.offsetHeight);camera.aspect=w/F;camera.setViewOffset(w,F,0,0,w,h);}else{const F=Math.max(300,w-(panel.offsetWidth?panel.offsetWidth+32:0));camera.aspect=F/h;camera.setViewOffset(F,h,0,0,w,h);}camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
 /* ---------- loop ---------- */
@@ -670,7 +687,7 @@ renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
  S.explode+=(S.exT-S.explode)*Math.min(1,dt*3);
  crewTick(dt,now);liftVec(S.lift,LV);{const e=ease(cl(S.bolts));BV.set(3.2*e,-2.3*e+1.2*Math.sin(Math.PI*e),.9*e);}
  for(const p of parts){p.g.position.copy(p.ex).multiplyScalar(S.explode);if(p.moves)p.g.position.y+=.7*S.opening;if(UPP.has(p.id))p.g.position.add(LV);if(p.id==='bBolts')p.g.position.add(BV);}
- breaker.rotation.z+=((S.power?0:.9)-breaker.rotation.z)*Math.min(1,dt*6);lockG.visible=S.locked;drainH.rotation.y+=((S.drain?Math.PI/2:0)-drainH.rotation.y)*Math.min(1,dt*3);
+ breaker.rotation.z+=((S.power?0:.9)-breaker.rotation.z)*Math.min(1,dt*6);lockG.visible=S.locked;{const gw=(m,on,c)=>{m.material.emissive.setHex(on?c:0);m.material.emissiveIntensity=on?1.8:0;};const op=S.running&&S.target>S.opening,clo=S.running&&S.target<S.opening;gw(mccG,S.power,0x2fbf62);gw(mccR,!S.power,0xe0412f);gw(lcsG,op,0x2fbf62);gw(lcsR,clo,0xe0412f);}drainH.rotation.y+=((S.drain?Math.PI/2:0)-drainH.rotation.y)*Math.min(1,dt*3);
  cutC+=((S.cut?0:2.2)-cutC)*Math.min(1,dt*4);basePlane.set(tmp.set(0,0,-1),cutC);world.updateMatrixWorld();clipPlane.copy(basePlane).applyMatrix4(world.matrixWorld);
  gasLevel+=((S.gas&&S.exT<.05?1:0)-gasLevel)*Math.min(1,dt*1.5);
  const gap=-.35+.7*S.opening,f=segFrac(gap);flow=f;const k=Math.max(0,Math.min(1,(gap-.03+.3)/.6));
