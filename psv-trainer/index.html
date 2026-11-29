@@ -80,6 +80,11 @@ p{margin:6px 0}
 .say{pointer-events:none;font:600 13px/1.25 Barlow,sans-serif;background:#f2b705;color:#1a1400;padding:4px 9px;border-radius:8px;max-width:230px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .callout{pointer-events:none;font:700 15px/1.25 Barlow,sans-serif;color:#fff;background:rgba(8,20,28,.9);border:2px solid var(--gas);border-radius:9px;padding:6px 11px;white-space:nowrap;transform:translateY(-26px);box-shadow:0 3px 12px rgba(0,0,0,.4)}
 .callout::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:var(--gas);border-bottom:0}
+#hud{position:fixed;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;width:min(290px,40vw);pointer-events:none;z-index:5}
+.hb{background:rgba(10,22,30,.84);border:1px solid var(--line);border-left:4px solid var(--gas);border-radius:8px;padding:5px 9px;font:600 13px/1.25 Barlow,sans-serif;color:#fff;backdrop-filter:blur(4px)}
+.hb small{display:block;font-weight:500;font-size:11px;color:var(--mute)}
+.hb.a{border-left-color:#8fdc7a}.hb.b{border-left-color:#ffb27a}
+#hud.op .hb.a,#hud.op .hb.b{display:none}
 .say small{display:block;font-size:11px;font-weight:500;opacity:.75}
 .say.a{background:#8fdc7a;color:#0d2a0a}.say.b{background:#ffb27a;color:#2a1200}
 .crew{display:grid;gap:6px;margin:10px 0}
@@ -97,6 +102,7 @@ p{margin:6px 0}
  #toast{top:64px}
 }
 @media(max-width:700px){
+ #hud{width:54vw;top:8px;left:8px;gap:4px}.hb{font-size:11.5px;padding:4px 7px}.hb small{font-size:10px}
  .callout{font-size:12px;white-space:normal;max-width:220px;text-align:center}
  .say{font-size:11px;max-width:150px;padding:3px 7px}
 }
@@ -161,6 +167,7 @@ p{margin:6px 0}
   </section>
  </div>
 </aside>
+<div id="hud" hidden><div class="hb n"><small>Now</small><span id="hud-n"></span></div><div class="hb a"><small>Technician</small><span id="hud-a">Moving to position</span></div><div class="hb b"><small>Safety standby</small><span id="hud-b">Moving to position</span></div></div>
 <div id="mini"><button id="mprev">Back</button><span id="mstep"></span><button id="mnext" class="primary">Next</button></div>
 <div id="toast" role="status"></div>
 <script type="module">
@@ -591,7 +598,7 @@ function mkPerson(col,role,cls,face){const suit=new THREE.MeshStandardMaterial({
   if(s>0){J.lhp=hp;J.lkn=kn;}else{J.rhp=hp;J.rkn=kn;}}
  const el=document.createElement('div');el.className='say '+cls;const ob=new CSS2DObject(el);ob.position.y=2.2;root.add(ob);ob.visible=false;
  const a={root,body,J,role,el,ob,cls,cur:POSES.stand.slice(),q:[],i:0,t:0,tm:0,ph:0,head:0,txt:null,tools:{},from:new V(),to:new V(),dur:1,ikw:0,lean:0,lw:0,hy:0,hp:0,walkW:0,life:Math.random()*10};
- a.say=t=>{if(t===a.txt)return;a.txt=t;el.innerHTML=t?`<small>${role}</small>${t}`:'';$(cls==='a'?'#cw-a':'#cw-b').textContent=t||'Moving to position';vrDirty=true;};
+ a.say=t=>{if(t===a.txt)return;a.txt=t;el.innerHTML=t?`<small>${role}</small>${t}`:'';$(cls==='a'?'#cw-a':'#cw-b').textContent=t||'Moving to position';$(cls==='a'?'#hud-a':'#hud-b').textContent=t||'Moving to position';vrDirty=true;};
  return a;}
 function apply(a){const c=a.cur,J=a.J,br=Math.sin(a.life*1.7);a.body.position.y=c[0];
  J.sp.rotation.set(c[1]+a.lean+.012*br,0,0);
@@ -685,7 +692,7 @@ const UPP=new Set(['body','nozzle','ring','disc','guide','spindle','spring','bon
 function liftVec(L,o){const dyF=-2.5,P1=[0,1.7,0],P2=[-2.6,1.7,1.6],P3=[-2.6,dyF,1.6];let a,b,u;if(L<.35){a=[0,0,0];b=P1;u=L/.35;}else if(L<.7){a=P1;b=P2;u=(L-.35)/.35;}else{a=P2;b=P3;u=(L-.7)/.3;}u=ease(Math.min(1,u));return o.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);}
 const toLocal=(obj,x,y,z,o)=>{o.set(x,y,z);obj.localToWorld(o);return world.worldToLocal(o);};
 const calloutEl=document.createElement('div');calloutEl.className='callout';const calloutObj=new CSS2DObject(calloutEl);calloutObj.visible=false;world.add(calloutObj);
-function crewTick(dt,now){const on=S.tab==='maintain'&&S.step>=0;crew.visible=on;calloutObj.visible=false;A.ob.visible=on&&!!A.txt;B.ob.visible=on&&!!B.txt;
+function crewTick(dt,now){const on=S.tab==='maintain'&&S.step>=0;crew.visible=on;calloutObj.visible=false;A.ob.visible=B.ob.visible=false;{const h=$('#hud');h.hidden=!on;if(on)h.classList.remove('op');}
  if(!on){spot.intensity=0;return;}
  stepT+=dt;updActor(A,dt);updActor(B,dt);
  const st=S.step,SF=STEPS[st];plat.visible=!!SF.plat||A.root.position.y>-1.2||B.root.position.y>-1.2;timbers.visible=!!(SF.crane||SF.tim);pumpG.visible=!!SF.pump;
@@ -699,14 +706,21 @@ function crewTick(dt,now){const on=S.tab==='maintain'&&S.step>=0;crew.visible=on
  const emit=S.drain&&S.pinNow>1;for(let i=0;i<puffN;i++){puffL[i]+=dt;if(puffL[i]>1.5){if(emit){puffL[i]=0;puffP[i*3]=0;puffP[i*3+1]=1.2;puffP[i*3+2]=.42;puffV[i].set((Math.random()-.5)*.3,-.05+Math.random()*.2,.25+Math.random()*.3);}else puffP[i*3+1]=-50;}else{puffP[i*3]+=puffV[i].x*dt;puffP[i*3+1]+=puffV[i].y*dt;puffP[i*3+2]+=puffV[i].z*dt;}}
  puffG.attributes.position.needsUpdate=true;puff.material.opacity=.45*Math.min(1,S.pinNow/20);
  STEPS[st].fx&&STEPS[st].fx(stepT);
- {const c=A.q[A.i],on2=c&&c.a==='do'&&c.note&&c.fo&&A.t>.6;calloutObj.visible=!!on2;if(on2){const t=typeof c.note==='function'?c.note():c.note;if(calloutEl.textContent!==t)calloutEl.textContent=t;calloutObj.position.set(c.fo[0],c.fo[1]+.1,c.fo[2]);}}}
+ {const c=A.q[A.i],on2=c&&c.a==='do'&&c.note&&c.fo&&A.t>.6;calloutObj.visible=false;{const t=on2?(typeof c.note==='function'?c.note():c.note):STEPS[st].t;const e=$('#hud-n');if(e.textContent!==t)e.textContent=t;}}}
 
 /* ---------- auto camera: close-up on the work, wide when moving ---------- */
 let autoCam=true,camPause=0;const hw=new V(),dP=new V(),dT=new V();
 controls.addEventListener('start',()=>{if(S.tab==='maintain')camPause=performance.now()+9000;});
+const _rc=new THREE.Raycaster(),_ct=new V(),_cv=new V();
+function camVisHit(h){let o=h.object;while(o){if(!o.visible)return false;o=o.parent;}let m=h.object.material;if(Array.isArray(m))m=m[h.face&&h.face.materialIndex||0];if(!m||m.opacity<.5)return false;if(m.clippingPlanes&&m.clippingPlanes.length&&clipPlane.distanceToPoint(h.point)<0)return false;return true;}
+function camBlocked(cam,fo,objs){let n=0;for(const o of[[0,0,0],[0,.12,0],[.1,-.06,0],[-.1,-.06,0]]){_ct.set(fo[0]+o[0],fo[1]+o[1],fo[2]+o[2]);_cv.subVectors(cam,_ct);const L=_cv.length();_rc.set(_ct,_cv.normalize());_rc.near=.2;_rc.far=L+.05;if(_rc.intersectObjects(objs,false).some(camVisHit))n++;}
+ for(const a of[A,B]){const r=a.root.position;if(Math.hypot(cam.x-r.x,cam.z-r.z)<.55&&cam.y<r.y+2.1)n+=2;}return n;}
+function bestCam(fo,cd,k){const objs=pickables.slice();crew.traverse(c=>{if(c.isMesh&&c.visible)objs.push(c);});const base=new V(cd[0]*k*1.15,cd[1]*k*1.15,cd[2]*k*1.15);let best=null,bs=1e9;
+ for(const dy of[0,.35,.75]){for(const a of[0,30,-30,60,-60,95,-95,140,-140]){const v=base.clone().applyAxisAngle(UPV,a*Math.PI/180);v.y+=dy*k;const cam=new V(fo[0]+v.x,fo[1]+v.y,fo[2]+v.z);if(cam.y<-1.15)continue;const sc=camBlocked(cam,fo,objs)*10+Math.abs(a)/90+dy;if(sc<bs){bs=sc;best=cam;}if(bs<1)break;}if(bs<1)break;}
+ return best||new V(fo[0]+base.x,fo[1]+base.y,fo[2]+base.z);}
 function director(dt,now){if(!autoCam||S.tab!=='maintain'||S.step<0||renderer.xr.isPresenting||now<camPause)return false;
  const ac=A.q[A.i],mob=innerWidth/innerHeight<1,k=mob?1.7:1;
- if(ac&&ac.a==='do'&&ac.cam!=='wide'&&A.t>.6&&ac.fo){dT.set(...ac.fo);dP.set(ac.fo[0]+ac.cd[0]*k,ac.fo[1]+ac.cd[1]*k,ac.fo[2]+ac.cd[2]*k);}
+ if(ac&&ac.a==='do'&&ac.cam!=='wide'&&A.t>.6&&ac.fo){dT.set(...ac.fo);if(!ac._cp||now-ac._ct>2500){ac._cp=bestCam(ac.fo,ac.cd,k);ac._ct=now;}dP.copy(ac._cp);}
  else if(ac&&ac.a==='do'&&ac.cam!=='wide'&&A.t>.6){A.J.rT.getWorldPosition(hw);const h=A.root.rotation.y,fx=Math.sin(h),fz=Math.cos(h),rx=-Math.cos(h),rz=Math.sin(h);
   dT.copy(hw);dP.set(hw.x+(-fx*1.3+rx*1.05)*k,hw.y+.75*k,hw.z+(-fz*1.3+rz*1.05)*k);}
  else{const[p,t]=VIEWS[STEPS[S.step].v];dT.set(...t);dP.set(...p);if(mob)dP.sub(dT).multiplyScalar(1.7).add(dT);}
