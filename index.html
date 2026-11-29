@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Equipment trainers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plant-floor training console, same family as the 3D trainers
+   IDEA: an equipment tag board in a control room: each machine has a tag, live ones are lit
+   PICTURE: line drawings of each machine on its tag
+   COLOUR and TYPE: deep slate, gas-line yellow for live trainers, muted for coming soon; Barlow + Barlow Condensed
+   LAYOUT: header band, then sections of tag cards in a responsive grid */
+:root{color-scheme:dark;--bg:#0d1820;--card:#13232d;--line:#27414f;--ink:#e7eef2;--mute:#93a8b4;--gas:#f2b705;--elec:#3fd0ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+header{background:linear-gradient(180deg,#112430,#0d1820);border-bottom:1px solid var(--line)}
+.brand{font:700 15px Barlow,sans-serif;color:var(--gas);margin:0 0 6px}
+h1{font:700 clamp(32px,5vw,50px)/1.05 "Barlow Condensed",sans-serif;margin:0;text-wrap:balance}
+header p{color:#c9d6dd;max-width:62ch;margin:12px 0 0;font-size:17px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:22px}
+.stats div{font-size:14px;color:var(--mute)}.stats b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--ink)}
+main{max-width:1240px;margin:0 auto}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:34px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none}
+.card svg{display:block;width:100%;height:130px;background:#0f1e27;border-bottom:1px solid var(--line)}
+.card .t{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card h3{margin:0;font:700 20px/1.15 "Barlow Condensed",sans-serif}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.tag{align-self:flex-start;margin-top:auto;padding-top:8px;font:600 14px Barlow,sans-serif}
+.live{border-color:#6b5a14}.live .tag{color:var(--gas)}
+.live:hover,.live:focus-visible{border-color:var(--gas);outline:none;transform:translateY(-2px)}
+.live{transition:transform .15s,border-color .15s}
+.soon{opacity:.62}.soon .tag{color:var(--mute)}
+.stroke{fill:none;stroke:#7f97a4;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.live .stroke{stroke:var(--gas)}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){.live{transition:none}.live:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="band">
+ <p class="brand">OQ · Maintenance training</p>
+ <h1>Interactive 3D equipment trainers</h1>
+ <p>Pick a piece of equipment to see how it works, take it apart part by part and watch a two-person crew carry out the maintenance step by step. Works on phone, tablet, laptop and VR headset.</p>
+ <div class="stats"><div><b id="n-live"></b>trainers ready</div><div><b id="n-all"></b>planned</div><div><b>6</b>equipment groups</div></div>
+</header>
+<main class="band" id="list"></main>
+<footer class="band">Generic models for training. Dimensions, pressures and procedures are illustrative: always follow the OQ-approved SOP and vendor manual.</footer>
+<script>
+{
+const IC={
+ gate:'<rect x="70" y="70" width="140" height="22" rx="4"/><path d="M110 70V40h60v30M130 40V18h20v22M95 92v20h90V92M140 18V8"/><rect x="100" y="0" width="80" height="8" rx="3"/><circle cx="140" cy="102" r="12"/><path d="M40 81h30M210 81h30"/>',
+ ball:'<path d="M40 85h60M180 85h60"/><circle cx="140" cy="85" r="38"/><path d="M118 85h44M140 47V25"/><rect x="112" y="6" width="56" height="20" rx="5"/><path d="M130 16h20l-6-5M150 16l-6 5"/>',
+ psv:'<path d="M60 112h50v-30h40v30"/><rect x="125" y="20" width="30" height="62" rx="6"/><path d="M130 30l20 8-20 8 20 8-20 8 20 8M140 20V8h12"/>',
+ pump:'<circle cx="110" cy="80" r="34"/><path d="M110 46V24h30M76 80H44"/><rect x="150" y="62" width="70" height="36" rx="6"/><path d="M144 80h6M60 120h170"/>',
+ comp:'<rect x="40" y="56" width="90" height="50" rx="6"/><rect x="140" y="62" width="90" height="38" rx="6"/><path d="M55 56V36h20v20M95 56V36h20v20M130 81h10M30 120h210"/>',
+ pig:'<path d="M30 80h120M150 60h60a20 20 0 0 1 0 40h-60z"/><rect x="230" y="66" width="14" height="28" rx="3"/><path d="M90 80V50h18M170 80h30"/><ellipse cx="190" cy="80" rx="14" ry="10"/>',
+ meter:'<path d="M20 80h60M200 80h60"/><rect x="80" y="62" width="40" height="36" rx="6"/><circle cx="160" cy="80" r="20"/><path d="M120 80h20M180 80h20M100 62V40M160 60V40"/><circle cx="100" cy="34" r="8"/>',
+ hx:'<rect x="50" y="56" width="180" height="48" rx="24"/><path d="M80 56v48M200 56v48M100 56V36M180 104v18M70 80h140"/>',
+ vessel:'<rect x="95" y="20" width="90" height="110" rx="40"/><path d="M95 60H60M185 100h35M140 20V6M140 130v10M120 70h40M120 82h40"/>',
+ tx:'<rect x="105" y="20" width="70" height="90" rx="10"/><path d="M140 110v20M90 120h100M140 20V6"/><circle cx="140" cy="62" r="18"/><path d="M140 62l10-10"/>',
+ gas:'<rect x="110" y="30" width="60" height="70" rx="12"/><circle cx="140" cy="60" r="14"/><path d="M125 100v20h30v-20M100 60c-14-10-14-30 0-40M180 60c14-10 14-30 0-40"/>',
+ mcc:'<rect x="80" y="10" width="120" height="120" rx="6"/><path d="M140 10v120M98 30h24M98 50h24M158 30h24M158 50h24"/><rect x="100" y="80" width="16" height="30" rx="3"/><circle cx="170" cy="94" r="8"/>',
+ motor:'<rect x="70" y="50" width="110" height="60" rx="14"/><path d="M180 80h50M85 50v60M100 50v60M115 50v60M130 50v60M145 50v60M60 120h140"/>'};
+const SECTIONS=[
+ ['Valves',[['gate','Gate valve','Wedge gate, rising stem, electric actuator','gate-valve-trainer/index.html'],['ball','Ball valve','Trunnion ball, quarter-turn actuator','ball-valve-trainer/index.html'],['psv','Pressure safety valve','Set-pressure testing on a bench']]],
+ ['Rotating equipment',[['pump','Centrifugal pump','Mechanical seal, bearings, alignment'],['comp','Gas compressor','Lube oil, valves, anti-surge']]],
+ ['Pipeline and gas station',[['pig','Pig launcher and receiver','Loading, interlocks, purging'],['meter','Regulating and metering skid','Regulators, meters, filters']]],
+ ['Process plant',[['hx','Shell-and-tube heat exchanger','Bundle pull, cleaning, leak test'],['vessel','Pressure vessel / separator','Level instruments, confined-space entry']]],
+ ['Instruments and safety',[['tx','Pressure transmitter','Calibration with a hand-held calibrator'],['gas','Fixed gas detector','Bump test and calibration']]],
+ ['Electrical',[['mcc','MCC / switchgear','Isolation and lock-out / tag-out'],['motor','Electric motor','Greasing and insulation testing']]]];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let live=0,all=0;
+document.getElementById('list').innerHTML=SECTIONS.map(([h,items])=>`<h2>${esc(h)}</h2><div class="grid">${items.map(([ic,name,sub,href])=>{all++;if(href)live++;
+ const svg=`<svg viewBox="0 0 280 140" aria-hidden="true"><g class="stroke">${IC[ic]}</g></svg>`;
+ return href?`<a class="card live" href="${esc(href)}">${svg}<div class="t"><h3>${esc(name)}</h3><p>${esc(sub)}</p><span class="tag">Open trainer →</span></div></a>`
+ :`<div class="card soon">${svg}<div class="t"><h3>${esc(name)}</h3><p>${esc(sub)}</p><span class="tag">Coming soon</span></div></div>`;}).join('')}</div>`).join('');
+document.getElementById('n-live').textContent=live;document.getElementById('n-all').textContent=all;
+}
+</script>
+</body>
+</html>

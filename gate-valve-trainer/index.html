@@ -24,7 +24,8 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 .top>*{pointer-events:auto}
 .tb button{background:rgba(16,34,44,.72);backdrop-filter:blur(6px)}
 .ib{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#e7eef2;border-color:rgba(255,255,255,.18)}
-.ib .i-off{display:none}body.fs .ib .i-on{display:none}body.fs .ib .i-off{display:block}
+.tb a.ib{background:rgba(16,34,44,.72);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px)}[hidden]{display:none!important}
+.ib .lbl{font:600 15px Barlow,sans-serif}.ib .i-off{display:none}body.fs .ib .i-on{display:none}body.fs .ib .i-off{display:block}
 body.fs .panel{display:none}body.fs .top{right:16px}
 #mini{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);gap:8px;align-items:center;background:rgba(13,24,32,.88);border:1px solid var(--line);border-radius:12px;padding:6px;max-width:calc(100vw - 24px)}
 body.fs.mt #mini{display:flex}
@@ -108,7 +109,7 @@ p{margin:6px 0}
 <body>
 <div id="view"></div>
 <header class="top">
- <div class="tb"><button id="home" class="ib" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button id="fsbtn" class="ib" aria-label="Full screen" title="Full screen (F)"><svg class="i-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="i-off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button><span id="vrslot"></span></div>
+ <div class="tb"><a id="menu" class="ib" href="../index.html" hidden aria-label="All trainers" title="All trainers"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></a><button id="home" class="ib" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button id="fsbtn" class="ib" aria-label="Full screen" title="Full screen (F)" style="width:auto;padding:0 14px 0 10px;border-radius:22px;gap:6px"><svg class="i-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="i-off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="lbl">Full screen</span></button><span id="vrslot"></span></div>
 </header>
 <aside class="panel" id="panel">
  <nav class="tabs"><button data-t="operate" class="on">Operate</button><button data-t="explore">Parts</button><button data-t="maintain">Maintain</button></nav>
@@ -212,20 +213,20 @@ const STEPS=[
  {t:'External inspection',d:'The technician checks the body coating, both flanges and all bolting for corrosion, missing nuts and leak stains. The standby records the findings.',s:'',hl:['body','fBoltsU','fBoltsD','bBolts'],v:'inspect',init:{power:false,locked:true,gas:false,drain:true},
   A:[W(-1.3,1.05),D('reachMid','Checking upstream flange bolting',{fo:[-1.14,.3,.62],cd:[.35,.35,1.1],note:'Bolts, gasket and coating: no leaks or corrosion',tool:['flashlight'],m:'look',fp:[-1.1,0],d:10}),W(0,1),D('crouch','Checking body, coating and drain',{fo:[0,-.5,.55],cd:[.55,.3,1.1],note:'Body coating and drain: condition OK',tool:['flashlight'],m:'look',fp:[0,0],d:10}),W(1.3,1.05),D('reachMid','Checking downstream flange bolting',{fo:[1.14,.3,.62],cd:[-.35,.35,1.1],note:'Bolts, gasket and coating: no leaks or corrosion',tool:['flashlight'],m:'look',fp:[1.1,0]})],
   B:[W(-2.4,2.6),D('clip','Recording findings',{tool:['clipboard'],m:'write',fp:[0,.5]})]},
- {t:'Stem packing',d:'From the work platform, the technician checks the gland for leak staining and tightens the gland nuts evenly in small steps. If no adjustment is left, the packing rings are replaced with staggered joints.',s:'Use the platform with handrails. No standing on the valve or pipe.',hl:['packing','gland','stem'],v:'platform',init:{power:false,locked:true,gas:false,drain:true},
+ {plat:1,t:'Stem packing',d:'From the work platform, the technician checks the gland for leak staining and tightens the gland nuts evenly in small steps. If no adjustment is left, the packing rings are replaced with staggered joints.',s:'Use the platform with handrails. No standing on the valve or pipe.',hl:['packing','gland','stem'],v:'platform',init:{power:false,locked:true,gas:false,drain:true},
   A:[W(0,.95,.9),D('reachMid','Tightening the gland nuts evenly',{ht:[0,2.15,.21],fo:[0,2.1,.18],cd:[.6,.35,.75],note:'Gland nuts: a small turn each side, evenly',tool:['spanner'],m:'turn',fp:[0,0]})],
   B:[W(1,3.3),D('talk','Standby at the platform stairs',{m:'look',fp:[0,1.2]})]},
- {t:'Lubricate stem and check actuator',d:'The technician greases the stem, then checks the actuator gearbox lubricant, cable glands, enclosure seals and handwheel declutch.',s:'',hl:['stem','actuator','yoke'],v:'act2',init:{power:false,locked:true,gas:false,drain:true},
+ {plat:1,t:'Lubricate stem and check actuator',d:'The technician greases the stem, then checks the actuator gearbox lubricant, cable glands, enclosure seals and handwheel declutch.',s:'',hl:['stem','actuator','yoke'],v:'act2',init:{power:false,locked:true,gas:false,drain:true},
   A:[W(0,.95,.9),D('reachUp','Greasing the stem',{ht:[0,2.6,.08],fo:[0,2.65,.06],cd:[.6,.2,.75],note:'Grease applied to the stem',tool:['grease'],m:'pump',fp:[0,0],d:10}),D('reachUp','Checking actuator oil level and cable glands',{fo:[0,3.35,.3],cd:[.75,.15,.85],note:()=>`Actuator display ${Math.round(S.opening*100)}%: oil and glands OK`,tool:['flashlight'],m:'look',fp:[0,0]})],
   B:[W(1,3.3),D('talk','Standby at the platform stairs',{m:'look',fp:[0,1.2]})]},
- {t:'Seat sealant injection',d:'If the valve was passing, the technician connects the injection gun to the seat fitting. The standby pumps valve cleaner and then sealant to the volume the vendor specifies. Where the SOP allows, this is done with the valve in service.',s:'Check each fitting check valve before connecting. Never remove a fitting under pressure.',hl:['sealant','seatU','seatD'],v:'sealant',init:{power:false,locked:true,gas:false,drain:true},
+ {plat:1,pump:1,t:'Seat sealant injection',d:'If the valve was passing, the technician connects the injection gun to the seat fitting. The standby pumps valve cleaner and then sealant to the volume the vendor specifies. Where the SOP allows, this is done with the valve in service.',s:'Check each fitting check valve before connecting. Never remove a fitting under pressure.',hl:['sealant','seatU','seatD'],v:'sealant',init:{power:false,locked:true,gas:false,drain:true},
   A:[W(.75,.75),D('gunUp','Injecting sealant into the seat fitting',{ht:[.66,.57,.04],fo:[.66,.52,0],cd:[.55,.3,.8],note:'Sealant going into the seat through the fitting',tool:['injgun'],m:'press',fp:[.66,0]})],
   B:[W(1.75,1.95),D('pump','Pumping sealant to the vendor volume',{m:'pump',fp:[1.6,1.45]})]},
- {t:'Overhaul internals (if needed)',d:'If the seats still pass or the packing cannot be sealed: remove the bonnet nuts, then the crane lifts the bonnet, yoke, actuator, stem and gate out as one assembly and sets it down on timbers. The crew inspects the seats, cavity and gate faces.',s:'Rated lifting gear, one signaller, tag line for control. Nobody stands under a suspended load.',hl:['gate','seatU','seatD','gasket','bonnet'],v:'lift',init:{power:false,locked:true,gas:false,drain:true,elec:false},
+ {plat:1,crane:1,t:'Overhaul internals (if needed)',d:'If the seats still pass or the packing cannot be sealed: remove the bonnet nuts, then the crane lifts the bonnet, yoke, actuator, stem and gate out as one assembly and sets it down on timbers. The crew inspects the seats, cavity and gate faces.',s:'Rated lifting gear, one signaller, tag line for control. Nobody stands under a suspended load.',hl:['gate','seatU','seatD','gasket','bonnet'],v:'lift',init:{power:false,locked:true,gas:false,drain:true,elec:false},
   A:[W(0,.95,.9),D('crouch','Removing the bonnet nuts',{ht:[.17,1.4,.64],fo:[0,1.34,.62],cd:[.9,.4,-.1],note:()=>`Bonnet nuts removed: ${Math.round(S.bolts*12)} of 12`,tool:['impact'],m:'impact',fp:[0,0],d:10,ev:()=>{M.nuts=stepT;}}),W(-1.3,2.4),D('guide','Steadying the load with a tag line',{cam:'wide',tl:true,m:'look',fp:[-1.3,0],d:14,ev:()=>{M.lift=stepT;}}),W(0,.95,.9),D('reachLow','Inspecting the seats and body cavity',{fo:[0,1.1,0],cd:[.55,1,.9],note:'Seats and cavity: check for scoring, debris, corrosion',tool:['flashlight'],m:'look',fp:[0,0]})],
   B:[W(1.5,3.3),D('signal','Signalling the crane: hoist and travel',{m:'wave',fp:[0,0],until:()=>M.lift!=null&&stepT>M.lift+14}),W(-1.5,2.9),D('crouch','Checking the gate faces for scoring',{tool:['flashlight'],m:'look',fp:[-2.6,1.6]})],
   fx:t=>{S.bolts=M.nuts==null?0:cl((t-M.nuts-4)/5);S.lift=M.lift==null?0:cl((t-M.lift-1)/12);}},
- {t:'Reassemble and torque',d:'The technician fits a new bonnet gasket. The crane lowers the assembly back onto the studs. The nuts are fitted and torqued in a cross pattern in stages up to the specified torque.',s:'Never reuse a gasket. Keep clear while the load is moving.',hl:['gasket','bonnet'],v:'reasm',init:{power:false,locked:true,gas:false,drain:true,elec:false,lift:1,bolts:1},
+ {plat:1,crane:1,t:'Reassemble and torque',d:'The technician fits a new bonnet gasket. The crane lowers the assembly back onto the studs. The nuts are fitted and torqued in a cross pattern in stages up to the specified torque.',s:'Never reuse a gasket. Keep clear while the load is moving.',hl:['gasket','bonnet'],v:'reasm',init:{power:false,locked:true,gas:false,drain:true,elec:false,lift:1,bolts:1},
   A:[W(0,.95,.9),D('crouch','Fitting a new bonnet gasket',{ht:[0,1.21,.55],fo:[0,1.19,.5],cd:[.85,.45,-.05],note:'New spiral-wound gasket on the body flange',m:'look',fp:[0,0],d:10}),W(-1.3,2.4),D('guide','Steadying the load with a tag line',{cam:'wide',tl:true,m:'look',fp:[-1.3,0],d:16,ev:()=>{M.lift=stepT;}}),W(0,.95,.9),D('reachMid','Lining up the bonnet on the studs',{fo:[0,1.3,.55],cd:[.95,.5,0],note:'Bonnet landing on the gasket',m:'look',fp:[0,0],d:10}),D('crouch','Fitting the studs and nuts',{ht:[.17,1.38,.64],fo:[0,1.34,.6],cd:[.9,.4,-.1],note:'Nuts run down hand-tight',tool:['spanner'],m:'turn',fp:[0,0],d:10,ev:()=>{M.bolts=stepT;}}),D('crouch',t=>{const k=M.tq==null?0:Math.floor((t-M.tq)/1.2);return k>=12?'Torque complete: all 12 nuts':`Star-pattern torque: nut ${k+1} of 12`;},{ev:()=>{M.tq=stepT;},ht:[.17,1.38,.64],fo:[0,1.34,.6],cd:[.9,.45,-.1],note:()=>{const k=M.tq==null?0:Math.floor((stepT-M.tq)/1.2);return k>=12?'All 12 nuts at full torque':`Torquing nut ${Math.max(1,k+1)} in star order`;},tool:['torque'],m:'torque',fp:[0,0]})],
   B:[W(1.5,3.3),D('signal','Signalling the crane: lower slowly',{m:'wave',fp:[0,0],until:()=>M.lift!=null&&stepT>M.lift+16}),D('clip','Recording torque values',{tool:['clipboard'],m:'write',fp:[0,.8]})],
   fx:t=>{S.lift=M.lift==null?1:1-cl((t-M.lift-1)/14);S.bolts=M.bolts==null?1:1-cl((t-M.bolts-1)/2.5);const on=M.tq!=null,k=on?Math.floor((t-M.tq)/1.2):-1;bbN.forEach((m,i)=>{const o=STAR.indexOf(i);m.material.emissive.setHex(!on?0:o<k?0x5fd38d:o===k?0x3fd0ff:0xf2b705);m.material.emissiveIntensity=!on?0:o===k?1.2:.5;});}},
@@ -332,10 +333,11 @@ add(drain,cyl(.045,.06,6),'nut',[0,-.85,0]);add(drain,cyl(.022,.13,12),'ss',[0,-
 for(const s of[-1,1]){const p=part(s<0?'seatU':'seatD',`Seat ring (${s<0?'upstream':'downstream'})`,s<0?'Seat (up)':'Seat (down)',[s*.55,0,1.4],[s*.125,.46,0],'seat');
  add(p,toX(lathe([[.3,0],[.42,0],[.42,.03],[.37,.03],[.37,.05],[.3,.05],[.3,0]]),-s,-s*.15),'seat');}
 /* gate: tapered wedge with machined faces, T-slot head and guide slots */
-const gate=part('gate','Gate (wedge)','Gate',[0,.6,1.5],[0,.1,.4]);gate.moves=true;
+const gate=part('gate','Gate (wedge)','Gate',[0,.6,1.5],[0,.1,.4]);
 {const g=new THREE.BoxGeometry(.2,.7,.74,1,4,8);const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i),w=.07+.03*(y+.35)/.7;pa.setX(i,Math.sign(pa.getX(i))*w);}g.computeVertexNormals();add(gate,g,'machined');
  add(gate,rbox(.1,.12,.26,.02),'steel',[0,.41,0]);for(const z of[-.37,.37])add(gate,box(.06,.68,.03),'interior',[0,0,z]);}
-const stem=part('stem','Stem','Stem',[0,1,1.5],[.06,1.5,0]);stem.moves=true;
+const stem=part('stem','Stem','Stem',[0,1,1.5],[.06,1.5,0]);gate.anim=stem.anim=p=>{p.g.position.y+=.7*S.opening;};
+const VALVE={state:()=>{const gap=-.35+.7*S.opening;return{f:segFrac(gap),k:Math.max(0,Math.min(1,(gap-.03+.3)/.6))};},sq:(hy,hz,k)=>[-.3+(hy+.3)*k,hz]};
 add(stem,cyl(.055,1.95,24),'machined',[0,1.325,0]);add(stem,cyl(.057,.75,24),'stud',[0,2.675,0]);add(stem,cyl(.05,.03,24),'machined',[0,3.065,0]);
 const gasket=part('gasket','Bonnet gasket','Gasket',[0,.45,0],[.62,1.19,0]);add(gasket,lathe([[.43,1.18],[.56,1.18],[.56,1.2],[.43,1.2],[.43,1.18]]),'gasket');add(gasket,lathe([[.56,1.183],[.62,1.183],[.62,1.197],[.56,1.197],[.56,1.183]]),'red');
 const bon=part('bonnet','Bonnet','Bonnet',[0,1,0],[.24,1.65,.1]);
@@ -632,8 +634,8 @@ const calloutEl=document.createElement('div');calloutEl.className='callout';cons
 function crewTick(dt,now){const on=S.tab==='maintain'&&S.step>=0;crew.visible=on;calloutObj.visible=false;A.ob.visible=on&&!!A.txt;B.ob.visible=on&&!!B.txt;
  if(!on){spot.intensity=0;return;}
  stepT+=dt;updActor(A,dt);updActor(B,dt);
- const st=S.step;plat.visible=(st>=4&&st<=8)||A.root.position.y>-1.2||B.root.position.y>-1.2;timbers.visible=st===7||st===8;pumpG.visible=st===6;
- const lifting=st===7||st===8;hookG.visible=ropeM.visible=lifting;slings.forEach(s=>s.visible=lifting);
+ const st=S.step,SF=STEPS[st];plat.visible=!!SF.plat||A.root.position.y>-1.2||B.root.position.y>-1.2;timbers.visible=!!SF.crane;pumpG.visible=!!SF.pump;
+ const lifting=!!SF.crane;hookG.visible=ropeM.visible=lifting;slings.forEach(s=>s.visible=lifting);
  if(lifting){hookG.position.set(LV.x,5.25+LV.y,LV.z);seg(ropeM,wv.set(LV.x,5.4+LV.y,LV.z),wv2.set(LV.x,18,LV.z));
   [[.25,.2],[-.25,.2],[.25,-.2],[-.25,-.2]].forEach(([x,z],i)=>seg(slings[i],wv.set(x+LV.x,3.62+LV.y,z+LV.z),wv2.set(LV.x,4.95+LV.y,LV.z)));}
  const ac=A.q[A.i];tagLine.visible=!!(ac&&ac.tl);if(tagLine.visible)bend(tagLine,toLocal(A.J.lT,0,-.03,0,wv).clone(),new V(-.75+LV.x,1.26+LV.y,LV.z),.5,.008);
@@ -707,7 +709,7 @@ function goStep(i){S.step=Math.max(0,Math.min(STEPS.length-1,i));const st=STEPS[
  $('#st-p').innerHTML=st.hl.map(id=>`<button class="hl" data-id="${id}">${byId[id].name}</button>`).join('');
  $('#prev').disabled=S.step===0;$('#next').textContent=S.step===STEPS.length-1?'Finish':'Next';ui();}
 $('#prev').onclick=()=>goStep(S.step-1);$('#mprev').onclick=()=>$('#prev').click();$('#mnext').onclick=()=>$('#next').click();
-let fsOn=false;function setFS(on){fsOn=on;document.body.classList.toggle('fs',on);$('#fsbtn').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('#fsbtn').title=on?'Exit full screen (F)':'Full screen (F)';const el=document.documentElement,cur=document.fullscreenElement||document.webkitFullscreenElement;try{if(on&&!cur){const r=(el.requestFullscreen||el.webkitRequestFullscreen);const p=r&&r.call(el);p&&p.catch&&p.catch(()=>{});}else if(!on&&cur){const x=(document.exitFullscreen||document.webkitExitFullscreen);const p=x&&x.call(document);p&&p.catch&&p.catch(()=>{});}}catch(e){}requestAnimationFrame(resize);setTimeout(resize,300);}
+let fsOn=false;function setFS(on){fsOn=on;document.body.classList.toggle('fs',on);$('#fsbtn').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('#fsbtn .lbl').textContent=on?'Exit full screen':'Full screen';$('#fsbtn').title=on?'Exit full screen (F)':'Full screen (F)';const el=document.documentElement,cur=document.fullscreenElement||document.webkitFullscreenElement;try{if(on&&!cur){const r=(el.requestFullscreen||el.webkitRequestFullscreen);const p=r&&r.call(el);p&&p.catch&&p.catch(()=>{});}else if(!on&&cur){const x=(document.exitFullscreen||document.webkitExitFullscreen);const p=x&&x.call(document);p&&p.catch&&p.catch(()=>{});}}catch(e){}requestAnimationFrame(resize);setTimeout(resize,300);}
 $('#fsbtn').onclick=()=>setFS(!fsOn);const fsChg=()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement)&&fsOn)setFS(false);else resize();};document.addEventListener('fullscreenchange',fsChg);document.addEventListener('webkitfullscreenchange',fsChg);
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='f'||e.key==='F')setFS(!fsOn);else if(e.key==='Escape'&&fsOn)setFS(false);else if(S.tab==='maintain'&&e.key==='ArrowRight')$('#next').click();else if(S.tab==='maintain'&&e.key==='ArrowLeft')$('#prev').click();});$('#replay').onclick=()=>goStep(S.step);
 $('#next').onclick=()=>{if(S.step===STEPS.length-1){toast('Procedure complete. Valve back in service.');tab('operate');S.step=-1;return;}goStep(S.step+1);};
@@ -768,14 +770,14 @@ renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
  if(S.running){const d=S.target-S.opening,st=dt/7;if(Math.abs(d)<=st){S.opening=S.target;S.running=false;ui();}else S.opening+=Math.sign(d)*st;wheel.rotation.x+=dt*5*Math.sign(d);}
  S.explode+=(S.exT-S.explode)*Math.min(1,dt*3);
  crewTick(dt,now);liftVec(S.lift,LV);{const e=ease(cl(S.bolts));BV.set(3.2*e,-2.3*e+1.2*Math.sin(Math.PI*e),.9*e);}
- for(const p of parts){p.g.position.copy(p.ex).multiplyScalar(S.explode);if(p.moves)p.g.position.y+=.7*S.opening;if(UPP.has(p.id))p.g.position.add(LV);if(p.id==='bBolts')p.g.position.add(BV);}
+ for(const p of parts){p.g.position.copy(p.ex).multiplyScalar(S.explode);if(p.anim)p.anim(p);if(UPP.has(p.id))p.g.position.add(LV);if(p.id==='bBolts')p.g.position.add(BV);}
  breaker.rotation.z+=((S.power?0:.9)-breaker.rotation.z)*Math.min(1,dt*6);lockG.visible=S.locked;{const gw=(m,on,c)=>{m.material.emissive.setHex(on?c:0);m.material.emissiveIntensity=on?1.8:0;};const op=S.running&&S.target>S.opening,clo=S.running&&S.target<S.opening;gw(mccG,S.power,0x2fbf62);gw(mccR,!S.power,0xe0412f);gw(lcsG,op,0x2fbf62);gw(lcsR,clo,0xe0412f);}drainH.rotation.y+=((S.drain?Math.PI/2:0)-drainH.rotation.y)*Math.min(1,dt*3);
  cutC+=((S.cut?0:2.2)-cutC)*Math.min(1,dt*4);basePlane.set(tmp.set(0,0,-1),cutC);world.updateMatrixWorld();clipPlane.copy(basePlane).applyMatrix4(world.matrixWorld);
  gasLevel+=((S.gas&&S.exT<.05?1:0)-gasLevel)*Math.min(1,dt*1.5);
- const gap=-.35+.7*S.opening,f=segFrac(gap);flow=f;const k=Math.max(0,Math.min(1,(gap-.03+.3)/.6));
+ const vs=VALVE.state(),f=vs.f,k=vs.k;flow=f;
  gas.visible=S.showGas&&gasLevel>.01;gm.opacity=.9*gasLevel;
- if(gas.visible){const v=1.6*f;for(let i=0;i<N;i++){const j=i*3;let x=gpos[j];const band=x>-1.3&&x<.3&&f<.999;const hy=home[i*2],hz=home[i*2+1];const ty=band?-.3+(hy+.3)*k:hy;
-  let y=gpos[j+1]+(ty-gpos[j+1])*Math.min(1,dt*5);let z=hz;const r2=RB*RB;if(y*y+z*z>r2)z=Math.sign(z)*Math.sqrt(Math.max(0,r2-y*y));
+ if(gas.visible){const v=1.6*f;for(let i=0;i<N;i++){const j=i*3;let x=gpos[j];const band=x>-1.3&&x<.3&&f<.999;const hy=home[i*2],hz=home[i*2+1];const[ty,tz]=band?VALVE.sq(hy,hz,k):[hy,hz];
+  let y=gpos[j+1]+(ty-gpos[j+1])*Math.min(1,dt*5);let z=gpos[j+2]+(tz-gpos[j+2])*Math.min(1,dt*5);const r2=RB*RB;if(y*y+z*z>r2)z=Math.sign(z)*Math.sqrt(Math.max(0,r2-y*y));
   x+=v*dt*(band&&x>-.3?1/Math.max(Math.sqrt(k),.3):1)*(.85+.3*((i*7)%10)/10);if(f<.001)x+=(Math.random()-.5)*dt*.04;
   if(x>4.5){seed(i,-4.5);continue;}gpos[j]=x;gpos[j+1]=y;gpos[j+2]=z;const dn=x>0;gcol[j]=1;gcol[j+1]=dn?.62+.3*(1-f):.72;gcol[j+2]=dn?.25+.4*(1-f):.15;}
   gg.attributes.position.needsUpdate=true;gg.attributes.color.needsUpdate=true;}
@@ -787,7 +789,7 @@ renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
  if(!renderer.xr.isPresenting)labelR.render(scene,camera);
  acc+=dt;if(acc>.15){acc=0;readouts();if(renderer.xr.isPresenting)vrDirty=true;}
  if(vrDirty&&vpanel.visible)drawVR();});
-S.labels=false;look();card();ui();
+S.labels=false;look();card();ui();if(/-trainer\//.test(location.pathname))$('#menu').hidden=false;
 }
 </script>
 </body>
