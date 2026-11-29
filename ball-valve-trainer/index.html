@@ -805,7 +805,7 @@ renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
  for(const p of parts){p.g.position.copy(p.ex).multiplyScalar(S.explode);if(p.anim)p.anim(p);if(UPP.has(p.id))p.g.position.add(LV);if(p.id==='bBolts')p.g.position.add(BV);}
  breaker.rotation.z+=((S.power?0:.9)-breaker.rotation.z)*Math.min(1,dt*6);lockG.visible=S.locked;{const gw=(m,on,c)=>{m.material.emissive.setHex(on?c:0);m.material.emissiveIntensity=on?1.8:0;};const op=S.running&&S.target>S.opening,clo=S.running&&S.target<S.opening;gw(mccG,S.power,0x2fbf62);gw(mccR,!S.power,0xe0412f);gw(lcsG,op,0x2fbf62);gw(lcsR,clo,0xe0412f);}drainH.rotation.y+=((S.drain?Math.PI/2:0)-drainH.rotation.y)*Math.min(1,dt*3);
  ballTick();cap.visible=S.cut&&cutC<.03&&S.explode<.01;if(cap.visible)drawCap();
- cutC+=((S.cut?0:2.2)-cutC)*Math.min(1,dt*4);basePlane.set(tmp.set(0,0,-1),cutC);world.updateMatrixWorld();clipPlane.copy(basePlane).applyMatrix4(world.matrixWorld);
+ cutC+=((S.cut?0:2.2)-cutC)*Math.min(1,dt*4);basePlane.set(tmp.set(0,0,-1),cutC+LV.z);world.updateMatrixWorld();clipPlane.copy(basePlane).applyMatrix4(world.matrixWorld);
  gasLevel+=((S.gas&&S.exT<.05?1:0)-gasLevel)*Math.min(1,dt*1.5);
  const vs=VALVE.state(),f=vs.f,k=vs.k;flow=f;
  gas.visible=S.showGas&&gasLevel>.01;gm.opacity=.9*gasLevel;
