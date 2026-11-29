@@ -22,7 +22,9 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 .lab.hl{border-color:var(--gas);color:var(--gas)}
 .top{position:fixed;left:16px;top:14px;right:412px;display:flex;justify-content:flex-end;align-items:flex-start;gap:12px;pointer-events:none}
 .top>*{pointer-events:auto}
-.tb button{background:rgba(16,34,44,.88);backdrop-filter:blur(6px)}
+.tb button{background:rgba(16,34,44,.72);backdrop-filter:blur(6px)}
+.ib{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#e7eef2;border-color:rgba(255,255,255,.18)}
+.ib .i-off{display:none}body.fs .ib .i-on{display:none}body.fs .ib .i-off{display:block}
 body.fs .panel{display:none}body.fs .top{right:16px}
 #mini{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);gap:8px;align-items:center;background:rgba(13,24,32,.88);border:1px solid var(--line);border-radius:12px;padding:6px;max-width:calc(100vw - 24px)}
 body.fs.mt #mini{display:flex}
@@ -85,13 +87,15 @@ p{margin:6px 0}
 .crew b{font-size:13px;color:var(--mute);font-weight:600}.crew span{grid-column:2}
 #toast{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:#2a1916;border:1px solid var(--bad);color:#ffd9d3;padding:10px 14px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
-@media(max-width:700px){
+@media(max-width:1180px) and (min-width:701px) and (orientation:landscape){.panel{width:340px}.top{right:372px}}
+@media(max-width:700px),(max-width:1100px) and (orientation:portrait){
  .top{right:16px;top:10px;left:12px}
- h1{font-size:22px}.top p{display:none}
- .tb button{min-height:40px;padding:0 10px;font-size:14px}
- .panel{left:0;right:0;bottom:0;top:auto;width:auto;height:46vh;border-radius:16px 16px 0 0;border-bottom:0}
+ .panel{left:0;right:0;bottom:0;top:auto;width:auto;height:44vh;border-radius:16px 16px 0 0;border-bottom:0}
+ .body{max-width:760px;margin:0 auto;width:100%}
  .read b{font-size:19px}
  #toast{top:64px}
+}
+@media(max-width:700px){
  .callout{font-size:12px;white-space:normal;max-width:220px;text-align:center}
  .say{font-size:11px;max-width:150px;padding:3px 7px}
 }
@@ -104,7 +108,7 @@ p{margin:6px 0}
 <body>
 <div id="view"></div>
 <header class="top">
- <div class="tb"><button id="home">Reset view</button><button id="fsbtn">Full screen</button><span id="vrslot"></span></div>
+ <div class="tb"><button id="home" class="ib" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button id="fsbtn" class="ib" aria-label="Full screen" title="Full screen (F)"><svg class="i-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="i-off" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button><span id="vrslot"></span></div>
 </header>
 <aside class="panel" id="panel">
  <nav class="tabs"><button data-t="operate" class="on">Operate</button><button data-t="explore">Parts</button><button data-t="maintain">Maintain</button></nav>
@@ -151,7 +155,7 @@ p{margin:6px 0}
    <div id="st-p" class="chips"></div>
    <div class="crew"><div><i></i><b>Technician (green)</b><span id="cw-a">—</span></div><div><i class="cb"></i><b>Safety standby (orange)</b><span id="cw-b">—</span></div></div>
    <button id="autocam" aria-pressed="true" style="width:100%;margin-bottom:8px">Auto camera: on</button>
-   <div class="row3"><button id="prev">Back</button><button id="replay">Replay</button><button id="next" class="primary">Next step</button></div>
+   <div class="row3"><button id="prev">Back</button><button id="replay">Replay</button><button id="next" class="primary">Next</button></div>
    <p class="small">Sample preventive-maintenance sequence for training only. Replace it with the OQ-approved SOP and vendor manual for this valve.</p>
   </section>
  </div>
@@ -701,10 +705,11 @@ function goStep(i){S.step=Math.max(0,Math.min(STEPS.length-1,i));const st=STEPS[
  S.hl=st.hl;S.sel=null;S.iso=false;look();fly(st.v);
  $('#sn').textContent=`Step ${S.step+1} of ${STEPS.length}`;$('#mstep').textContent=`${S.step+1}/${STEPS.length} · ${st.t}`;$('#pbar').style.width=((S.step+1)/STEPS.length*100)+'%';$('#st-t').textContent=st.t;$('#st-d').textContent=st.d;$('#st-s').textContent=st.s;
  $('#st-p').innerHTML=st.hl.map(id=>`<button class="hl" data-id="${id}">${byId[id].name}</button>`).join('');
- $('#prev').disabled=S.step===0;$('#next').textContent=S.step===STEPS.length-1?'Finish':'Next step';ui();}
+ $('#prev').disabled=S.step===0;$('#next').textContent=S.step===STEPS.length-1?'Finish':'Next';ui();}
 $('#prev').onclick=()=>goStep(S.step-1);$('#mprev').onclick=()=>$('#prev').click();$('#mnext').onclick=()=>$('#next').click();
-let fsOn=false;function setFS(on){fsOn=on;document.body.classList.toggle('fs',on);$('#fsbtn').textContent=on?'Exit full screen':'Full screen';const el=document.documentElement;try{if(on&&el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}requestAnimationFrame(resize);setTimeout(resize,300);}
-$('#fsbtn').onclick=()=>setFS(!fsOn);document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fsOn)setFS(false);else resize();});$('#replay').onclick=()=>goStep(S.step);
+let fsOn=false;function setFS(on){fsOn=on;document.body.classList.toggle('fs',on);$('#fsbtn').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('#fsbtn').title=on?'Exit full screen (F)':'Full screen (F)';const el=document.documentElement,cur=document.fullscreenElement||document.webkitFullscreenElement;try{if(on&&!cur){const r=(el.requestFullscreen||el.webkitRequestFullscreen);const p=r&&r.call(el);p&&p.catch&&p.catch(()=>{});}else if(!on&&cur){const x=(document.exitFullscreen||document.webkitExitFullscreen);const p=x&&x.call(document);p&&p.catch&&p.catch(()=>{});}}catch(e){}requestAnimationFrame(resize);setTimeout(resize,300);}
+$('#fsbtn').onclick=()=>setFS(!fsOn);const fsChg=()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement)&&fsOn)setFS(false);else resize();};document.addEventListener('fullscreenchange',fsChg);document.addEventListener('webkitfullscreenchange',fsChg);
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='f'||e.key==='F')setFS(!fsOn);else if(e.key==='Escape'&&fsOn)setFS(false);else if(S.tab==='maintain'&&e.key==='ArrowRight')$('#next').click();else if(S.tab==='maintain'&&e.key==='ArrowLeft')$('#prev').click();});$('#replay').onclick=()=>goStep(S.step);
 $('#next').onclick=()=>{if(S.step===STEPS.length-1){toast('Procedure complete. Valve back in service.');tab('operate');S.step=-1;return;}goStep(S.step+1);};
 $('#st-p').onclick=e=>{const b=e.target.closest('button');if(b)select(byId[b.dataset.id]);};
 function readouts(){const up=70*gasLevel,dn=up*Math.min(1,Math.sqrt(flow)*1.02);
@@ -728,7 +733,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY
 renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=renderer.domElement.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);select(hitParts(ray));});
 
 /* ---------- VR ---------- */
-const vrBtn=VRButton.createButton(renderer);$('#vrslot').appendChild(vrBtn);
+if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('#vrslot').appendChild(VRButton.createButton(renderer));}).catch(()=>{});
 const vc=document.createElement('canvas');vc.width=1024;vc.height=640;const vx=vc.getContext('2d');const vtex=new THREE.CanvasTexture(vc);vtex.colorSpace=THREE.SRGBColorSpace;
 const vpanel=new THREE.Mesh(new THREE.PlaneGeometry(1,.625),new THREE.MeshBasicMaterial({map:vtex,transparent:true}));vpanel.visible=false;scene.add(vpanel);
 const VB=[['open','Open'],['close','Close'],['explode','Explode'],['cut','Cutaway'],['gas','Gas flow'],['elec','Electrical'],['prev','◀ Step'],['next','Step ▶']];
@@ -752,7 +757,7 @@ renderer.xr.addEventListener('sessionstart',()=>{world.position.set(0,1.3,-2.8);
 renderer.xr.addEventListener('sessionend',()=>{world.position.set(0,0,0);vpanel.visible=false;resize();});
 
 /* ---------- resize (keeps the valve centred in the area not covered by the panel) ---------- */
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);labelR.setSize(w,h);const mob=w<=700;
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);labelR.setSize(w,h);const mob=getComputedStyle(panel).top==='auto'||panel.offsetTop>h*.3;
  if(mob){const F=Math.max(200,h-panel.offsetHeight);camera.aspect=w/F;camera.setViewOffset(w,F,0,0,w,h);}else{const F=Math.max(300,w-(panel.offsetWidth?panel.offsetWidth+32:0));camera.aspect=F/h;camera.setViewOffset(F,h,0,0,w,h);}camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 
@@ -782,7 +787,7 @@ renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
  if(!renderer.xr.isPresenting)labelR.render(scene,camera);
  acc+=dt;if(acc>.15){acc=0;readouts();if(renderer.xr.isPresenting)vrDirty=true;}
  if(vrDirty&&vpanel.visible)drawVR();});
-S.labels=innerWidth>900;look();card();ui();
+S.labels=false;look();card();ui();
 }
 </script>
 </body>
