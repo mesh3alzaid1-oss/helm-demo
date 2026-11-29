@@ -128,9 +128,11 @@ p{margin:6px 0}
     <div><span>Discharge</span><b id="r-dn">10 bar</b></div>
     <div><span>Speed</span><b id="r-act">2950 rpm</b></div>
     <div><span>Discharge temp</span><b id="r-pwr">122 °C</b></div>
+    <div><span>Right cyl · head end</span><b id="r-he">-</b></div>
+    <div><span>Right cyl · crank end</span><b id="r-ce">-</b></div>
    </div>
    <div class="row3"><button id="b-open" class="g">Start</button><button id="b-stop" class="r">Stop</button><button id="b-close" aria-pressed="false">Leaking valve</button></div>
-   <button id="b-ball" style="width:100%;margin-top:8px">Focus on a cylinder</button>
+   <button id="b-ball" style="width:100%;margin-top:8px">Look inside a cylinder</button>
    <label class="sl" for="hw">Capacity (unloader) <b id="hwv">100%</b></label>
    <input type="range" id="hw" min="50" max="100" value="100">
    <div class="tg">
@@ -141,10 +143,13 @@ p{margin:6px 0}
     <label><input type="checkbox" id="c-pwr" checked>Motor power</label>
     <label><input type="checkbox" id="c-site" checked>Plant site</label>
     <label><input type="checkbox" id="c-xray">See-through cylinders</label>
+    <label><input type="checkbox" id="c-slow">Slow motion</label>
    </div>
    <h4>How it works</h4>
-   <p class="note">The motor turns the crankshaft; connecting rods and crossheads turn that into the back-and-forth stroke of two pistons. Each cylinder is double-acting: on every stroke, gas is drawn in through the suction valves on top and pushed out through the discharge valves underneath, raising it from 30 to 70 bar. The bottles damp the pulses.</p>
-   <p class="note">Try it: tap <b>Leaking valve</b>. Capacity drops and that discharge valve cover runs hot (it glows): this is how technicians find a bad valve with an infrared thermometer.</p>
+   <p class="note">The motor turns the crankshaft. Connecting rods and crossheads turn the rotation into a straight back-and-forth stroke. The crosshead slides in its guide so the piston rod never bends, and the rod packing seals the gas where the rod enters the cylinder.</p>
+   <p class="note">Each cylinder is <b>double-acting</b>: while one end draws gas in, the other end compresses it. The cutaway shows each end of the cylinder coloured by pressure: <b style="color:#4aa8ff">blue</b> is suction pressure (30 bar), <b style="color:#ff6a2a">orange</b> is discharge pressure (70 bar). Watch the tan valve plates: suction valves (top) open by themselves when the cylinder pressure falls below suction pressure, and discharge valves (bottom) open when it rises above discharge pressure. The four phases are <b>suction, compression, discharge, expansion</b>.</p>
+   <p class="note">Gas comes from the suction header into the <b>suction bottle</b> behind each cylinder, then through the top valves. It leaves through the bottom valves into the <b>discharge bottle</b>. The bottles damp the pulses. The <b>clearance pocket</b> on each head lowers capacity: move the slider and watch its plunger.</p>
+   <p class="note">Try it: tap <b>Look inside a cylinder</b> (it turns on slow motion), then tap <b>Leaking valve</b>. The broken discharge plate lets hot gas leak back, the head end stays orange longer, suction starts late and capacity drops. That valve cover then runs hot (it glows): this is how technicians find a bad valve with an infrared thermometer.</p>
    <p class="small">Generic model. Dimensions, pressures and procedures are illustrative and must be replaced with vendor data and OQ-approved procedures.</p>
   </section>
   <section id="t-explore">
@@ -185,17 +190,17 @@ const view=$('#view'), panel=$('#panel');
 
 /* ---------- content ---------- */
 const INFO={
- frame:['Frame (crankcase). Holds the crankshaft and its main bearings, and the lube oil that is pumped to every bearing and the crossheads. The gauge shows lube oil pressure.','Cast iron',['Check lube oil pressure (about 3.5 bar running) and level','Check oil filter differential pressure','Look for oil leaks'],['Low oil pressure trips the compressor','Bearing wear']],
- crank:['Crankshaft. Turns the motor rotation into the back-and-forth motion of the two pistons; the two throws are opposed to balance the forces.','Forged steel',['Check main and crankpin bearing clearances at overhaul','Check deflection'],['Bearing failure','Cracks']],
+ frame:['Frame (crankcase). A rigid box that holds the crankshaft in its main bearings. The bottom of the frame is the oil sump (amber in the cutaway): oil is pumped from here through the filter to every bearing, crosshead and pin.','Cast iron',['Check lube oil pressure (about 3.5 bar running) and level','Check oil filter differential pressure','Look for oil leaks'],['Low oil pressure trips the compressor','Bearing wear']],
+ crank:['Crankshaft and main bearings. The two crankpins sit 180° apart, so the two pistons always move in opposite directions and the shaking forces cancel ("balanced-opposed"). The webs carry counterweights.','Forged steel',['Check main and crankpin bearing clearances at overhaul','Check deflection'],['Bearing failure','Cracks']],
  flywheel:['Flywheel and coupling. Smooths the uneven torque of the pistons and connects the motor.','Cast steel',['Check the coupling and guard'],['Loose coupling']],
  motor:['Electric motor driving the compressor at 990 rpm.','Cast iron frame',['Check current and bearing temperatures'],['Overheating']],
  guide:['Crosshead guide. A smooth bore in which the crosshead slides, keeping the piston rod perfectly straight.','Cast iron',['Measure crosshead clearance with a feeler gauge','Check lubrication'],['Scuffing from lack of oil']],
  xhead:['Crosshead. Joins the connecting rod to the piston rod and takes the side load, so the piston only moves straight.','Steel with white-metal shoes',['Check clearance in the guide','Check the pin and bushing'],['Worn shoes','Pin knock']],
  rod:['Connecting rod. Links the crankpin to the crosshead pin.','Forged steel',['Check big-end and small-end bearings at overhaul'],['Bearing knock']],
  dpiece:['Distance piece and rod packing. Separates the crankcase from the cylinder; the packing rings seal the gas around the moving piston rod and any leak is vented to a safe location.','Steel frame, PTFE/bronze packing rings',['Check packing vent flow and temperature','Replace packing rings at overhaul'],['Packing leak: gas in the distance piece']],
- cyl:['Compressor cylinder (double-acting). Gas is compressed on both sides of the piston: head end and crank end.','Cast iron / steel, water-jacketed',['Check cylinder temperature','Check for knocks'],['Liner wear','Valve failure raises temperature']],
+ cyl:['Compressor cylinder (double-acting). Gas is compressed on both sides of the piston: the head end (outer) and the crank end (inner). Cooling water (blue in the cutaway) flows through the jacket around the liner to carry away the heat of compression.','Cast iron / steel, water-jacketed',['Check cylinder temperature','Check for knocks'],['Liner wear','Valve failure raises temperature']],
  piston:['Piston, rings and piston rod. The rings seal against the cylinder wall; the rod passes through the packing to the crosshead.','Aluminium / cast iron with PTFE rings',['Measure ring and rider band wear','Check rod run-out'],['Worn rings reduce capacity','Rod scoring damages the packing']],
- valves:['Suction and discharge plate valves. Spring-loaded plates that open automatically: suction valves let gas in on the intake stroke, discharge valves let it out when cylinder pressure beats line pressure. Valves are the most common cause of compressor shutdowns.','Steel seat and guard, PEEK plates, springs',['Monitor each valve cover temperature: a hot discharge cover means a leaking valve','Replace valves at intervals or on high temperature','Torque valve cover nuts to the vendor value'],['Broken plate or spring: valve leaks, cover runs hot, capacity drops','Wrong valve fitted (suction in a discharge pocket) is dangerous']],
+ valves:['Suction and discharge plate valves. Each valve is a slotted seat, a light plate (tan) held shut by small springs, and a guard. Nobody opens them: the plate lifts by itself when the pressure on one side beats the other. Suction valves (top) open when cylinder pressure falls below suction pressure; discharge valves (bottom) open when it rises above discharge pressure. Valves are the most common cause of compressor shutdowns.','Steel seat and guard, PEEK plates, springs',['Monitor each valve cover temperature: a hot discharge cover means a leaking valve','Replace valves at intervals or on high temperature','Torque valve cover nuts to the vendor value'],['Broken plate or spring: valve leaks, cover runs hot, capacity drops','Wrong valve fitted (suction in a discharge pocket) is dangerous']],
  sbottle:['Suction pulsation bottle. A volume that damps pressure pulses so the piping does not vibrate.','Carbon steel pressure vessel',['Check supports and vibration','Drain liquids'],['Fatigue cracks at nozzles']],
  dbottle:['Discharge pulsation bottle. Damps pulses on the discharge side.','Carbon steel pressure vessel',['Check supports and vibration'],['Fatigue cracks']],
  suction:['Suction header with isolation valve. Brings gas at about 30 bar from the scrubber.','Carbon steel',['Keep the isolation valve fully open in service'],['Liquid carry-over damages valves']],
@@ -203,51 +208,54 @@ const INFO={
  discharge:['Discharge header. Carries compressed gas at about 70 bar to the cooler and the pipeline.','Carbon steel',['Check discharge temperature and pressure'],['Vibration']],
  disValve:['Discharge isolation valve.','Ball valve',['Close and lock for maintenance'],['Passing']],
  blowdown:['Blowdown valve. Depressurises the compressor to the flare system before maintenance.','Ball valve',['Open to depressurise before work','Confirm zero pressure on both gauges'],['Blocked flare line']],
+ vvcp:['Clearance pocket (capacity control). A chamber on the cylinder head with a movable plunger. Winding the plunger out adds dead volume to the head end: the trapped gas re-expands and fills the cylinder, so less fresh gas is drawn in. That is how the capacity slider reduces flow without changing speed.','Steel',['Check the spindle moves freely','Check the spindle packing for leaks'],['Seized plunger','Spindle packing leak']],
+ lube:['Lube oil filter and pressure gauge. Oil from the sump is pumped through this filter to the bearings. Low oil pressure trips the compressor.','Steel canister, paper element',['Check lube oil pressure (about 3.5 bar running)','Change the element on high differential pressure'],['Blocked filter: low oil pressure trip']],
+ instr:['Instruments. Discharge temperature transmitters on each discharge line, a vibration switch on the frame and rod-drop probes under the piston rods (they detect worn rider bands).','Stainless steel',['Calibrate transmitters','Test the vibration trip'],['Faulty transmitter gives false trips']],
  base:['Compressor skid.','Fabricated steel',['Check anchor bolts and grout'],['Soft foot']],
  cables:['Field wiring. Red is motor power from the MCC. Cyan is control (start and stop). Green is feedback (status to SCADA).','Armoured cable',['Inspect glands'],['Damaged armour']],
  lcs:['Local control station. START and STOP push buttons at the compressor.','Hazardous-area enclosure',['Test the buttons'],['Stuck button']],
  mcc:['MCC panel. Motor starter and the feeder breaker used for lock-out.','Panel',['Isolation point for LOTO'],['Tripped starter']]
 };
 const W=(x,z,y=-1.3)=>({a:'walk',to:[x,y,z]}), D=(p,say,o={})=>({a:'do',p,say,...o}), cl=x=>Math.max(0,Math.min(1,x));
-const FB=[4.93,-.05,2.33],CB=[-.45,.2,-.72],FL=[2.6,.55,1.8],CL=[.75,.25,.65];
+const FB=[4.93,-.05,2.33],CB=[-.45,.2,-.72],FL=[3.4,.55,1.4],CL=[.75,.25,.65];
 let M={};const STAR=[];
-const HV={fo:[1.85,-.75,-.1],cd:[-.6,.3,1.0]},SUCV={ht:[-2.85,-.75,.32],fo:[-3,-.75,.25],cd:[.55,.4,.95]},DISV={ht:[4.15,-.95,.32],fo:[4,-.95,.25],cd:[-.5,.45,.95]},BDV={ht:[2.6,-.36,-1.58],fo:[2.6,-.5,-1.65],cd:[.75,.35,.85]};
+const HV={fo:[1.9,-.52,.15],cd:[-.45,.1,1.0]},SUCV={ht:[-2.85,-.75,.32],fo:[-3,-.75,.25],cd:[.55,.4,.95]},DISV={ht:[4.15,-.95,.32],fo:[4,-.95,.25],cd:[-.5,.45,.95]},BDV={ht:[2.6,-.36,-1.58],fo:[2.6,-.5,-1.65],cd:[.75,.35,.85]};
 const tnote=()=>`Discharge valve covers: 121, 123, 122 °C and ${Math.round(S.tdis)} °C${S.tdis>140?' (right head end is HOT: leaking valve)':''}`;
 const STEPS=[
  {t:'Permit and preparation',d:'The crew holds a toolbox talk, reviews the job safety analysis, the compressor manual and the spare valve. The permit is signed and the area barricaded.',s:'',hl:[],v:'permit',init:{cut:false,run:true,cav:true},
   A:[W(.7,2.3),D('talk','Reviewing the job safety analysis',{fo:[1.2,.35,2.3],cd:[.4,.15,2.4],m:'nod',fp:[1.7,2.3]})],
   B:[W(1.7,2.3),D('clip','Issuing the permit to work',{m:'write',tool:['clipboard'],fp:[.7,2.3]})]},
  {t:'Running checks: find the bad valve',d:'With the compressor running, the technician checks lube oil pressure, then measures every valve cover with an infrared thermometer. One discharge cover is about 30 °C hotter than the others: a leaking discharge valve, which is also why capacity has dropped.',s:'Hot surfaces. Keep clear of moving parts and the flywheel.',hl:['frame','valvesR'],v:'run',init:{run:true,cav:true},
-  A:[W(.3,1.2),D('reachLow','Checking lube oil pressure',{ht:[.24,-.5,.55],fo:[.24,-.55,.5],cd:[.55,.35,.9],note:()=>`Lube oil ${S.oilp.toFixed(1)} bar: normal`,tool:['flashlight'],m:'look',fp:[.24,0],d:10}),W(2.5,.62),D('crouch','Measuring valve cover temperatures',{...HV,ht:[1.85,-.68,.05],note:tnote,tool:['detector'],m:'sweep',fp:[1.85,-.15],d:12}),D('reachMid','Reporting the leaking valve',{cam:'wide',m:'nod',fp:[1.6,2.3]})],
+  A:[W(-.6,1.3),D('reachLow','Checking lube oil pressure',{ht:[-.72,-.5,.6],fo:[-.72,-.5,.58],cd:[.55,.3,.9],note:()=>`Lube oil ${S.oilp.toFixed(1)} bar: normal`,tool:['flashlight'],m:'look',fp:[-.72,.5],d:10}),W(2.45,.62),D('crouch','Measuring valve cover temperatures',{...HV,ht:[1.9,-.6,.1],note:tnote,tool:['detector'],m:'sweep',fp:[1.9,-.06],d:12}),D('reachMid','Reporting the leaking valve',{cam:'wide',m:'nod',fp:[1.6,2.3]})],
   B:[W(1.6,2.3),D('clip','Logging: right HE discharge valve 152 °C',{tool:['clipboard'],m:'write',fp:[1.85,0]})]},
  {t:'Stop and lock out',d:'The technician stops the compressor at the local control station, opens the motor breaker at the MCC, fits his lock and tag and proves the motor dead.',s:'Lock and tag at the isolation point. Never rely on the Stop button.',hl:['lcs','mcc','motor','cables'],v:'loto',init:{run:true,cav:true},
-  A:[W(2.6,2.3),D('reachMid','Stopping the compressor at the LCS',{ht:[2.68,.6,1.84],fo:FL,cd:CL,note:()=>S.rpm>20?`STOP pressed: ${Math.round(S.rpm)} rpm, slowing`:'Compressor stopped',m:'press',fp:[2.6,1.5],d:10,at:[1,()=>{S.run=false;}]}),W(4.5,2.65),D('reachMid','Opening the feeder breaker',{ht:[4.9,.02,2.3],fo:FB,cd:CB,note:()=>S.power?'Feeder breaker: ON':'Feeder breaker switched OFF: red lamp on',m:'press',fp:[5.4,2.65],d:10,at:[2.5,()=>{S.power=false;}]}),D('reachMid','Fitting personal lock and danger tag',{ht:[4.9,-.06,2.37],fo:FB,cd:CB,note:()=>S.locked?'Personal lock and DANGER tag fitted':'Fitting lock and tag',tool:['padlock'],fp:[5.4,2.65],d:10,at:[5,()=>{S.locked=true;}]}),W(2.6,2.3),D('reachMid','Try-start at the LCS: no response',{ht:[2.52,.6,1.84],fo:FL,cd:CL,note:'START pressed: no movement, power proven dead',m:'press',fp:[2.6,1.5]})],
+  A:[W(3.4,2.05),D('reachMid','Stopping the compressor at the LCS',{ht:[3.48,.6,1.44],fo:FL,cd:CL,note:()=>S.rpm>20?`STOP pressed: ${Math.round(S.rpm)} rpm, slowing`:'Compressor stopped',m:'press',fp:[3.4,1.2],d:10,at:[1,()=>{S.run=false;}]}),W(4.5,2.65),D('reachMid','Opening the feeder breaker',{ht:[4.9,.02,2.3],fo:FB,cd:CB,note:()=>S.power?'Feeder breaker: ON':'Feeder breaker switched OFF: red lamp on',m:'press',fp:[5.4,2.65],d:10,at:[2.5,()=>{S.power=false;}]}),D('reachMid','Fitting personal lock and danger tag',{ht:[4.9,-.06,2.37],fo:FB,cd:CB,note:()=>S.locked?'Personal lock and DANGER tag fitted':'Fitting lock and tag',tool:['padlock'],fp:[5.4,2.65],d:10,at:[5,()=>{S.locked=true;}]}),W(3.4,2.05),D('reachMid','Try-start at the LCS: no response',{ht:[3.32,.6,1.44],fo:FL,cd:CL,note:'START pressed: no movement, power proven dead',m:'press',fp:[3.4,1.2]})],
   B:[W(3.6,3.4),D('clip','Witnessing the isolation',{tool:['clipboard'],m:'write',fp:[4.6,2.6]})]},
  {t:'Isolate and blow down',d:'The technician closes the suction and discharge isolation valves, then opens the blowdown valve to depressurise the compressor to the flare. Both gauges must read zero. The standby gas-tests around the cylinders.',s:'Depressurise to flare, never to atmosphere. Prove zero pressure on both gauges before opening anything.',hl:['sucValve','disValve','blowdown'],v:'iso',init:{power:false,locked:true,cav:true},
   A:[W(-2.85,.95),D('crouch','Closing the suction isolation valve',{...SUCV,note:()=>S.sucOpen?'Suction valve: OPEN':'Suction valve: CLOSED',m:'turn',fp:[-3,0],d:10,at:[4,()=>{S.sucOpen=false;}]}),W(4.05,.9),D('crouch','Closing the discharge isolation valve',{...DISV,note:()=>S.disOpen?'Discharge valve: OPEN':'Discharge valve: CLOSED',m:'turn',fp:[4,0],d:10,at:[4,()=>{S.disOpen=false;}]}),W(2.65,-1.05),D('reachMid','Opening the blowdown valve to flare',{...BDV,note:()=>S.drain?`Blowing down: suction ${S.ps.toFixed(0)} bar, discharge ${S.pd.toFixed(0)} bar`:'Opening the blowdown valve',m:'turn',fp:[2.6,-1.9],d:12,at:[3,()=>{S.drain=true;}]})],
   B:[W(.9,1.7),D('detector','Gas test around the cylinders: 0% LEL',{tool:['detector'],m:'sweep',fp:[1.6,0]})],
   fx:t=>{if(S.drain){if(M.bd==null)M.bd=t;S.filled=1-cl((t-M.bd)/6);}}},
  {t:'Remove the valve cover',d:'At the hot valve, the technician slackens the cover nuts evenly, removes them and lowers the cover onto the clean mat.',s:'Slacken all nuts a little first: if the cover lifts, there is still pressure behind it. Stop and re-check.',hl:['valvesR'],v:'valve',init:{power:false,locked:true,sucOpen:false,disOpen:false,drain:true,filled:0,cav:true},
-  A:[W(2.5,.62),D('crouch','Removing the valve cover nuts',{...HV,ht:[1.85,-.72,.0],tool:['impact'],note:()=>S.guard?'Cover off and on the mat':'Slackening cover nuts evenly',m:'impact',fp:[1.85,-.15],d:10,at:[6,()=>{S.guard=1;}]}),D('crouch','Valve exposed',{...HV,note:'Valve visible in its pocket: check the valve type and position',m:'look',fp:[1.85,-.15]})],
-  B:[W(2.9,1.6),D('clip','Recording the valve position: R, head end, discharge',{tool:['clipboard'],m:'write',fp:[1.85,0]})]},
+  A:[W(2.45,.62),D('crouch','Removing the valve cover nuts',{...HV,ht:[1.9,-.62,.08],tool:['impact'],note:()=>S.guard?'Cover off and on the mat':'Slackening cover nuts evenly',m:'impact',fp:[1.9,-.06],d:10,at:[6,()=>{S.guard=1;}]}),D('crouch','Valve exposed',{...HV,note:'Valve visible in its pocket: check the valve type and position',m:'look',fp:[1.9,-.06]})],
+  B:[W(3.4,1.0),D('clip','Recording the valve position: R, head end, discharge',{tool:['clipboard'],m:'write',fp:[1.85,0]})]},
  {t:'Extract and inspect the valve',d:'The valve is pulled out of its pocket and laid on the mat. Stripping it shows a broken valve plate: the reason the cover ran hot and capacity dropped.',s:'Mark the old valve as defective so it cannot be refitted by mistake.',hl:['valvesR'],v:'valve',init:{power:false,locked:true,sucOpen:false,disOpen:false,drain:true,filled:0,cav:true,guard:1},
-  A:[W(2.5,.62),D('crouch','Pulling out the valve',{...HV,ht:[1.85,-.75,.0],note:()=>S.spacer?'Valve out and on the mat':'Extracting the valve with the puller',m:'turn',fp:[1.85,-.15],d:10,at:[4,()=>{S.spacer=1;}]}),W(1.85,1.3),D('crouch','Inspecting the plates and springs',{tool:['flashlight'],fo:[2.55,-.95,1.05],cd:[.6,.6,.6],note:'Broken valve plate and a weak spring: valve leaking',m:'look',fp:[2.5,.95]})],
-  B:[W(3.1,1.9),D('clip','Tagging the old valve as defective',{tool:['clipboard'],m:'write',fp:[2.5,.95]})]},
+  A:[W(2.45,.62),D('crouch','Pulling out the valve',{...HV,ht:[1.9,-.55,.08],note:()=>S.spacer?'Valve out and on the mat':'Extracting the valve with the puller',m:'turn',fp:[1.9,-.06],d:10,at:[4,()=>{S.spacer=1;}]}),W(2.4,1.55),D('crouch','Inspecting the plates and springs',{tool:['flashlight'],fo:[2.55,-1.04,.95],cd:[.45,.55,.8],note:'Broken valve plate and a weak spring: valve leaking',m:'look',fp:[2.5,.95]})],
+  B:[W(3.4,1.0),D('clip','Tagging the old valve as defective',{tool:['clipboard'],m:'write',fp:[2.5,.95]})]},
  {t:'Fit the new valve and cover',d:'The technician fits a new (or reconditioned) valve the right way round, with a new gasket, then refits the cover and torques the nuts in a cross pattern.',s:'Check it is a DISCHARGE valve facing the right way. A suction valve in a discharge pocket can over-pressure the cylinder.',hl:['valvesR'],v:'valve',init:{power:false,locked:true,sucOpen:false,disOpen:false,drain:true,filled:0,guard:1,spacer:1},
-  A:[W(2.5,.62),D('crouch','Fitting the new discharge valve',{...HV,ht:[1.85,-.75,.0],note:()=>S.spacer?'Checking orientation: discharge, flow outward':'New valve seated in the pocket',m:'turn',fp:[1.85,-.15],d:10,at:[5,()=>{S.spacer=0;}]}),D('crouch','Refitting the cover and torquing the nuts',{...HV,ht:[1.85,-.72,.0],tool:['torque'],note:()=>S.guard?'Fitting the cover':'Cover nuts torqued in a cross pattern',m:'torque',fp:[1.85,-.15],d:10,at:[3,()=>{S.guard=0;}]}),D('crouch','Job checked',{...HV,note:'New valve fitted, cover torqued',m:'look',fp:[1.85,-.15]})],
-  B:[W(2.9,1.6),D('clip','Recording the new valve serial number',{tool:['clipboard'],m:'write',fp:[1.85,0]})]},
- {t:'Crosshead and packing checks',d:'While the machine is open, the technician checks the crosshead clearance with a feeler gauge and checks the rod packing and its vent for wear or leakage.',s:'',hl:['guideR','xheadR','dpieceR'],v:'run',init:{power:false,locked:true,sucOpen:false,disOpen:false,drain:true,filled:0},
-  A:[W(.65,.95),D('crouch','Checking crosshead clearance',{ht:[.62,-.22,.2],fo:[.62,-.25,.2],cd:[.6,.45,.85],note:'Crosshead clearance 0.25 mm: within limits',m:'turn',fp:[.62,0],d:10,ev:()=>{S.laser=true;}}),W(1.05,.95),D('crouch','Checking the rod packing and vent',{tool:['flashlight'],fo:[1.02,-.25,-.1],cd:[.5,.45,.9],note:'Packing: no leak · vent line clear',m:'look',fp:[1.02,-.15],ev:()=>{S.laser=false;}})],
-  B:[W(1.8,2.3),D('clip','Recording clearances',{tool:['clipboard'],m:'write',fp:[.8,0]})]},
+  A:[W(2.45,.62),D('crouch','Fitting the new discharge valve',{...HV,ht:[1.9,-.55,.08],note:()=>S.spacer?'Checking orientation: discharge, flow outward':'New valve seated in the pocket',m:'turn',fp:[1.9,-.06],d:10,at:[5,()=>{S.spacer=0;}]}),D('crouch','Refitting the cover and torquing the nuts',{...HV,ht:[1.9,-.62,.08],tool:['torque'],note:()=>S.guard?'Fitting the cover':'Cover nuts torqued in a cross pattern',m:'torque',fp:[1.9,-.06],d:10,at:[3,()=>{S.guard=0;}]}),D('crouch','Job checked',{...HV,note:'New valve fitted, cover torqued',m:'look',fp:[1.9,-.06]})],
+  B:[W(3.4,1.0),D('clip','Recording the new valve serial number',{tool:['clipboard'],m:'write',fp:[1.85,0]})]},
+ {t:'Crosshead and packing checks',d:'While the machine is open, the technician checks the crosshead clearance with a feeler gauge and checks the rod packing and its vent for wear or leakage.',s:'',hl:['guideR','xheadR','dpieceR'],v:'run',init:{power:false,locked:true,sucOpen:false,disOpen:false,drain:true,filled:0,cut:true},
+  A:[W(1.0,.75),D('reachMid','Checking crosshead clearance',{ht:[.72,.05,.05],fo:[.62,.05,.02],cd:[-.3,.5,.85],note:'Feeler gauge between crosshead shoe and guide: 0.25 mm, within limits',m:'turn',fp:[.62,-.06],d:10,ev:()=>{S.laser=true;}}),W(1.45,.7),D('reachMid','Checking the rod packing and vent',{tool:['flashlight'],fo:[1.15,.0,.05],cd:[-.4,.3,.9],note:'Packing: no leak · vent line clear',m:'look',fp:[1.15,-.06],ev:()=>{S.laser=false;}})],
+  B:[W(1.9,1.25),D('clip','Recording clearances',{tool:['clipboard'],m:'write',fp:[.8,0]})]},
  {t:'Purge, pressurise and restore power',d:'The blowdown is closed and the compressor slowly pressurised from the suction side (purging air out first). The discharge valve is opened, the lock removed and the breaker closed.',s:'Purge air out before pressurising. Pressurise slowly and check the cover for leaks.',hl:['blowdown','sucValve','disValve','valvesR'],v:'iso',init:{power:false,locked:true,sucOpen:false,disOpen:false,drain:true,filled:0},
   A:[W(2.65,-1.05),D('reachMid','Closing the blowdown valve',{...BDV,note:()=>S.drain?'Closing the blowdown':'Blowdown valve: CLOSED',m:'turn',fp:[2.6,-1.9],d:10,at:[3,()=>{S.drain=false;}]}),W(-2.85,.95),D('crouch','Opening the suction valve slowly',{...SUCV,note:()=>`Pressurising: ${S.ps.toFixed(0)} bar`,m:'turn',fp:[-3,0],d:10,at:[3,()=>{S.sucOpen=true;}]}),W(4.05,.9),D('crouch','Opening the discharge valve',{...DISV,note:()=>S.disOpen?'Discharge valve: OPEN':'Opening the discharge valve',m:'turn',fp:[4,0],d:10,at:[3,()=>{S.disOpen=true;}]}),W(4.5,2.65),D('reachMid','Removing lock and tag, closing the breaker',{ht:[4.9,-.06,2.37],fo:FB,cd:CB,note:()=>S.power?'Breaker ON: green lamp':'Removing lock and tag',tool:['padlock'],fp:[5.4,2.65],at:[3,()=>{S.locked=false;}]})],
   B:[W(2.2,1.3),D('detector','Leak test at the new valve cover: 0% LEL',{tool:['detector'],m:'sweep',fp:[1.85,0]})],
   fx:t=>{if(S.sucOpen&&!S.drain){if(M.fl==null)M.fl=t;S.filled=cl((t-M.fl)/7);}if(!S.locked&&M.pw==null)M.pw=t;if(M.pw!=null&&t-M.pw>3)S.power=true;}},
  {t:'Start up and confirm',d:'The compressor is started from the LCS. The technician checks lube oil pressure and re-measures all valve covers: they are now even, so the fault is cleared and capacity is back to normal. The permit is closed.',s:'Stand clear of the flywheel at start-up.',hl:['valvesR','frame'],v:'run',init:{},
-  A:[W(2.6,2.3),D('reachMid','Starting the compressor at the LCS',{ht:[2.52,.6,1.84],fo:FL,cd:CL,note:()=>S.rpm>980?'Running at 990 rpm':S.rpm>20?`Starting: ${Math.round(S.rpm)} rpm`:'START pressed',m:'press',fp:[2.6,1.5],d:10,at:[1.5,()=>{S.run=true;}]}),W(2.5,.62),D('crouch','Re-checking valve cover temperatures',{...HV,ht:[1.85,-.68,.05],note:()=>`All discharge covers ${Math.round(S.tdis)}±2 °C: even, fault cleared`,tool:['detector'],m:'sweep',fp:[1.85,-.15],d:12}),D('reachMid','Job complete',{cam:'wide',m:'nod',fp:[1.6,2.3]})],
+  A:[W(3.4,2.05),D('reachMid','Starting the compressor at the LCS',{ht:[3.32,.6,1.44],fo:FL,cd:CL,note:()=>S.rpm>980?'Running at 990 rpm':S.rpm>20?`Starting: ${Math.round(S.rpm)} rpm`:'START pressed',m:'press',fp:[3.4,1.2],d:10,at:[1.5,()=>{S.run=true;}]}),W(2.45,.62),D('crouch','Re-checking valve cover temperatures',{...HV,ht:[1.9,-.6,.1],note:()=>`All discharge covers ${Math.round(S.tdis)}±2 °C: even, fault cleared`,tool:['detector'],m:'sweep',fp:[1.9,-.06],d:12}),D('reachMid','Job complete',{cam:'wide',m:'nod',fp:[1.6,2.3]})],
   B:[W(1.6,2.3),D('clip','Logging start-up readings, closing the permit',{tool:['clipboard'],m:'write',fp:[0,0]})]}
 ];
-const VIEWS={home:[[2.9,1.7,5.3],[.3,-.2,0]],exploded:[[4.6,3,8],[0,.4,.3]],ballv:[[1.1,.25,1.6],[1.6,-.35,-.15]],top:[[3,2,4],[0,0,0]],act:[[3,2,4],[0,0,0]],body:[[3,2,4],[0,0,0]],bonnet:[[3,2,4],[0,0,0]],elec:[[5.5,2,7],[2.4,.2,1]],permit:[[3.8,1,6.4],[1,-.4,2]],loto:[[1.6,1.3,6.6],[4.2,-.3,2.4]],run:[[3.2,1.4,5.2],[.9,-.3,.2]],iso:[[3,2.4,6.4],[.3,-.2,-.3]],valve:[[3.2,.9,3.6],[1.9,-.6,.3]]};
+const VIEWS={home:[[3.4,2.2,6.4],[0,-.1,0]],exploded:[[4.6,3,8],[0,.4,.3]],ballv:[[1.75,.32,2.05],[1.68,-.1,-.06]],top:[[3,2,4],[0,0,0]],act:[[3,2,4],[0,0,0]],body:[[3,2,4],[0,0,0]],bonnet:[[3,2,4],[0,0,0]],elec:[[5.5,2,7],[2.4,.2,1]],permit:[[3.8,1,6.4],[1,-.4,2]],loto:[[1.6,1.3,6.6],[4.2,-.3,2.4]],run:[[3.0,2.6,5.2],[.9,-.4,.1]],iso:[[3,2.4,6.4],[.3,-.2,-.3]],valve:[[2.5,2.6,3.5],[1.9,-.6,.25]]};
 
 /* ---------- renderer & scene ---------- */
 let renderer;
@@ -303,6 +311,7 @@ const MAT={
  panel:{color:0xc9ccc8,metalness:.25,roughness:.6},
  glass:{color:0xd8f0ff,metalness:0,roughness:.05,transparent:true,opacity:.2},
  concrete:{color:0xb8b3aa,roughness:.95,metalness:0,bumpMap:T.cast,bumpScale:3},
+ water:{color:0x2f8fd0,metalness:0,roughness:.15,transparent:true,opacity:.6},oil:{color:0xc98a1a,metalness:0,roughness:.2,transparent:true,opacity:.7},peek:{color:0xc9a46a,metalness:.1,roughness:.45},spring:{color:0x8a9399,metalness:.9,roughness:.3},
  green:{color:0x2fbf62,roughness:.4},red:{color:0xe0412f,roughness:.4},yellow:{color:0xf2b705,roughness:.4},black:{color:0x151719,roughness:.5}
 };
 function mat(k,clip){const m=new THREE.MeshStandardMaterial(MAT[k]);if(clip){m.clippingPlanes=[clipPlane];m.side=THREE.DoubleSide;}m.userData.op=m.opacity;m.userData.tr=m.transparent;return m;}
@@ -335,13 +344,14 @@ const BI=['body','interior'];
 function nut(p,pos,rotZ,r=.042,h=.042){return add(p,rotZ?cylX(r,h,6):cyl(r,h,6),'nut',pos);}
 
 /* ---------- reciprocating gas compressor: 2 opposed throws, electric motor ---------- */
-const CY=-.35,YC=CY;
+const CY=-.1,YC=CY,SBY=CY+.445,DBY=CY-.445,SH=.9,DY=-.95,BZ=-.55,FT=.2;
+const ROD=.6,CR=.15,PO=1.06,PX={CE:1.42,HE:1.9};
 const sph=(R,r)=>{const p=[];for(let i=0;i<=32;i++){const a=i/32*Math.PI;p.push([R*Math.sin(a),-R*Math.cos(a)]);}for(let i=0;i<=32;i++){const a=i/32*Math.PI;p.push([r*Math.sin(a),r*Math.cos(a)]);}return p;};
 function smallValve(p,axis,c){const G=new THREE.Group();G.position.set(...c);p.g.add(G);const ax=g=>axis==='x'?g.rotateZ(-Math.PI/2):g;
  add(p,ax(lathe(sph(.2,.15),{seg:48,step:.02,skip:(x,y,z)=>Math.abs(y)>.12&&x*x+z*z<.0196})),BI,[0,0,0],null,false,G);
  for(const y of[-.125,.125])add(p,ax(ring(.14,.3,y-.025,y+.025,48)),BI,[0,0,0],null,false,G);
  const bG=new THREE.Group();G.add(bG);const bp=[];for(let i=0;i<=16;i++){const y=-.115+.23*i/16;bp.push([Math.sqrt(Math.max(.0049,.0169-y*y)),y]);}bp.push([.07,.115],[.07,-.115]);
- add(p,ax(lathe(bp,{seg:40})),['chrome','bore'],[0,0,0],null,true,bG);
+ add(p,ax(lathe(bp,{seg:40})),['chrome','bore'],[0,0,0],null,false,bG);
  add(p,cylZ(.03,.14,16),'steel',[0,0,.24],null,false,G);
  const lv=new THREE.Group();lv.position.z=.31;G.add(lv);add(p,axis==='x'?box(.34,.03,.02).translate(.15,0,0):box(.03,.34,.02).translate(0,.15,0),'red',[0,0,0],null,false,lv);
  const cs=new THREE.Group();cs.position.set(axis==='x'?.3:0,axis==='x'?0:.3,.02);lv.add(cs);add(p,new THREE.TorusGeometry(.018,.004,6,12),'yellow',[0,0,0],null,false,cs);add(p,box(.03,.05,.004),'yellow',[0,-.04,0],null,false,cs);
@@ -354,123 +364,197 @@ function dialTex(max,unit){return ctex(256,256,(x)=>{x.fillStyle='#f4f6f7';x.beg
 const needles={};
 function gauge(p,id,pos,max,unit='bar'){const[gx,gy,gz]=pos;add(p,cylZ(.11,.05,32),'actDark',[gx,gy,gz]);add(p,new THREE.TorusGeometry(.108,.01,8,32),'steel',[gx,gy,gz+.025]);add(p,new THREE.CircleGeometry(.1,32),new THREE.MeshBasicMaterial({map:dialTex(max,unit)}),[gx,gy,gz+.026]);
  const piv=new THREE.Group();piv.position.set(gx,gy,gz+.03);p.g.add(piv);piv.add(new THREE.Mesh(box(.008,.08,.004).translate(0,.032,0),new THREE.MeshBasicMaterial({color:0x111111})));needles[id]={piv,max};}
-/* skid */
+/* skid with nameplate on its front edge */
 const skid=part('base','Compressor skid','Skid',[0,0,0],[2.2,-1.05,1.1]);add(skid,box(5,.16,3),'body',[0,-1.18,-.4]);
-/* frame (crankcase) with crankshaft, flywheel, lube oil pump and gauge */
-const frame=part('frame','Frame (crankcase)','Frame',[0,0,0],[0,.15,.42]);
-add(frame,rbox(.72,.78,1.05,.06),'act',[0,-.71,-.05]);add(frame,rbox(.78,.08,1.1,.02),'actDark',[0,-.29,-.05]);
-for(const z of[-.45,0,.42])add(frame,box(.74,.05,.05),'actDark',[0,-.6,z]);
-add(frame,cylZ(.06,.08,16),'steel',[.24,-.55,.47]);gauge(frame,'oil',[.24,-.55,.52],10);
-add(frame,new THREE.PlaneGeometry(.2,.09),new THREE.MeshStandardMaterial({map:ctex(128,58,(x,w,h)=>{x.fillStyle='#d9dee1';x.fillRect(0,0,w,h);x.fillStyle='#111';x.font='bold 12px sans-serif';x.fillText('GAS COMPRESSOR K-101',4,16);x.font='11px sans-serif';x.fillText('2 throw · 990 rpm',4,32);x.fillText('Ps 30 / Pd 70 barg',4,48);},null,true)}),[-.18,-.55,.477]);
-const crank=part('crank','Crankshaft and flywheel','Crankshaft',[0,1.1,.6],[.05,-.1,.3]);const crS=new THREE.Group();crS.position.set(0,CY,0);crank.g.add(crS);
-add(crank,cylZ(.07,1.05,20),'machined',[0,0,-.15],null,true,crS);
-for(const[z,ph]of[[-.15,0],[.15,Math.PI]]){for(const dz of[-.07,.07]){const w=add(crank,box(.3,.12,.035),'steel',[0,0,z+dz],null,true,crS);w.geometry.translate(.08,0,0);w.rotation.z=ph;}add(crank,cylZ(.045,.14,16),'machined',[.15*Math.cos(ph),.15*Math.sin(ph),z],null,true,crS);}
-const flyP=part('flywheel','Flywheel and coupling','Flywheel',[0,0,0],[.5,.2,-.65]);const flS=new THREE.Group();flS.position.set(0,CY,-.7);flyP.g.add(flS);
+add(skid,new THREE.PlaneGeometry(.7,.13),new THREE.MeshStandardMaterial({map:ctex(512,96,(x,w,h)=>{x.fillStyle='#d9dee1';x.fillRect(0,0,w,h);x.fillStyle='#111';x.font='bold 34px sans-serif';x.fillText('GAS COMPRESSOR K-101',12,40);x.font='26px sans-serif';x.fillText('2-throw · double-acting · 990 rpm · 30 / 70 barg',12,80);},null,true)}),[-1.05,-1.18,1.102]);
+/* frame (crankcase): walls with real thickness so the cut shows a proper section */
+const frame=part('frame','Frame (crankcase)','Frame',[0,0,0],[0,.38,-.2]);
+add(frame,box(.64,1.3,.05),'act',[0,-.45,-.5],null,true);add(frame,box(.64,1.3,.05),'act',[0,-.45,.45],null,true);
+add(frame,box(.7,.05,1.02),'actDark',[0,FT+.025,-.025],null,true);add(frame,box(.64,.05,.95),'act',[0,-1.075,-.025],null,true);
+for(const s of[-1,1]){const zt=s<0?.06:-.06,x=s*.3,o0=CY-.2,o1=CY+.2,z0=zt-.17,z1=zt+.17;
+ add(frame,box(.05,o0+1.1,.95),'act',[x,(o0-1.1)/2,-.025],null,true);add(frame,box(.05,FT-o1,.95),'act',[x,(FT+o1)/2,-.025],null,true);
+ add(frame,box(.05,o1-o0,z0+.5),'act',[x,CY,(z0-.5)/2],null,true);add(frame,box(.05,o1-o0,.45-z1),'act',[x,CY,(.45+z1)/2],null,true);}
+for(const z of[-.5,.45])add(frame,lathe([[.068,-.05],[.13,-.05],[.13,.05],[.068,.05],[.068,-.05]],{seg:40}).rotateX(Math.PI/2),['steel','seat'],[0,CY,z],null,true);
+add(frame,box(.54,.2,.88),'oil',[0,-.95,-.03],null,true);
+add(frame,cyl(.035,.12,16),'steel',[.16,FT+.1,-.3]);add(frame,new THREE.SphereGeometry(.05,16,10),'steel',[.16,FT+.18,-.3]);
+/* lube oil filter and pressure gauge, on a stand in front of the frame */
+const lube=part('lube','Lube oil filter and pressure gauge','Lube oil',[-.3,0,.8],[-.72,-.32,.55]);
+add(lube,box(.05,.75,.05),'galv',[-.72,-.72,.44]);add(lube,cyl(.075,.3,28),'act',[-.72,-.88,.56]);add(lube,cyl(.08,.04,28),'actDark',[-.72,-.71,.56]);
+gauge(lube,'oil',[-.72,-.5,.5],10);
+pipeSeg(lube,[-.3,-.96,.25],[-.72,-.96,.56],.022,.015,false);pipeSeg(lube,[-.72,-.69,.56],[-.72,-.56,.48],.015,.01,false);pipeSeg(lube,[-.65,-.71,.56],[-.3,-.3,.3],.015,.01,false);
+/* crankshaft: opposed crankpins, centre web shared, outer webs carry counterweights */
+const crank=part('crank','Crankshaft and main bearings','Crankshaft',[0,.1,1.6],[.05,.15,.3]);const crS=new THREE.Group();crS.position.set(0,CY,0);crank.g.add(crS);
+add(crank,cylZ(.065,.42,24),'machined',[0,0,.33],null,false,crS);add(crank,cylZ(.065,.7,24),'machined',[0,0,-.47],null,false,crS);
+add(crank,box(.46,.13,.025),'steel',[0,0,0],null,false,crS);
+for(const[z,ph]of[[-.06,0],[.06,Math.PI]]){const w=add(crank,box(.38,.17,.025),'steel',[0,0,z*2],null,false,crS);w.geometry.translate(.04,0,0);w.rotation.z=ph;
+ add(crank,cylZ(.045,.12,20),'machined',[CR*Math.cos(ph),CR*Math.sin(ph),z],null,false,crS);}
+const flyP=part('flywheel','Flywheel and coupling','Flywheel',[0,0,0],[.5,.45,-.65]);const flS=new THREE.Group();flS.position.set(0,CY,-.7);flyP.g.add(flS);
 add(flyP,lathe([[.08,-.06],[.48,-.06],[.48,.06],[.08,.06],[.08,-.06]],{seg:64}).rotateX(Math.PI/2),'steel',[0,0,0],null,false,flS);
 for(let i=0;i<6;i++){const s=add(flyP,box(.04,.38,.03),'steel',[0,0,0],null,false,flS);s.rotation.z=i/6*Math.PI*2;s.geometry.translate(0,.25,0);}
 add(flyP,cylZ(.08,.15,20),'steel',[0,0,-.12],null,false,flS);add(flyP,new THREE.TorusGeometry(.48,.012,6,48),'yellow',[0,0,.065],null,false,flS);
 /* motor behind the frame */
-const mo=part('motor','Electric motor','Motor',[0,0,-.8],[.35,.15,-1.2]);
+const mo=part('motor','Electric motor','Motor',[0,0,-.8],[.35,.4,-1.2]);
 {const pr=[[0,0],[.22,0],[.26,.03]];for(let k=0;k<12;k++){const y=.06+k*.06;pr.push([.27,y],[.3,y+.01],[.3,y+.035],[.27,y+.045]);}pr.push([.27,.8],[.24,.84],[.24,.86],[.27,.86],[.27,1.02],[.2,1.04],[0,1.05]);
  add(mo,lathe(pr,{seg:48}).rotateX(-Math.PI/2),'act',[0,CY,-.85]);}
-add(mo,rbox(.22,.14,.24,.02),'act',[0,CY+.34,-1.25]);add(mo,box(.6,.4,.7),'act',[0,-.92,-1.35]);add(mo,cylZ(.05,.15,16),'machined',[0,CY,-.85]);
-/* per side: crosshead guide, crosshead, connecting rod, distance piece, packing, cylinder, piston, valves, bottles */
-const SIDE={};
-for(const s of[-1,1]){const nm=s<0?'L':'R',zt=s<0?.15:-.15,lab=s<0?'(left)':'(right)';
- const gd=part('guide'+nm,`Crosshead guide ${lab}`,'Crosshead guide',[s*.2,.55,0],[s*.62,.0,.25],'guide');
- add(gd,toX(lathe([[.13,0],[.21,0],[.21,.55],[.25,.55],[.25,.6],[.13,.6],[.13,0]]),s,.36).translate(0,CY,zt),BI,[0,0,0],null,true);
- const dp=part('dpiece'+nm,`Distance piece and packing ${lab}`,'Distance piece',[s*.4,.85,0],[s*1.1,.0,.3],'dpiece');
- for(const[yy,zz]of[[.15,.15],[.15,-.15],[-.15,.15],[-.15,-.15]])add(dp,cylX(.025,.36,8),'body',[s*1.14,CY+yy,zt+zz]);
- add(dp,toX(ring(.03,.11,0,.1,24),s,.96).translate(0,CY,zt),'black',[0,0,0],null,true);add(dp,toX(ring(.12,.25,0,.04,32),s,.96).translate(0,CY,zt),'body',[0,0,0],null,true);
- add(dp,cyl(.012,.25,8),'ss',[s*1.02,CY+.22,zt]);
- const cy=part('cyl'+nm,`Compressor cylinder ${lab}`,'Cylinder',[s*.7,.0,0],[s*1.65,.4,.35],'cyl');
- add(cy,toX(lathe([[.22,0],[.34,0],[.34,.06],[.3,.06],[.3,.62],[.34,.62],[.34,.68],[.22,.68],[.22,0]],{seg:56}),s,1.32).translate(0,CY,zt),BI,[0,0,0],null,true);
- add(cy,toX(lathe([[0,0],[.34,0],[.34,.07],[.2,.09],[0,.1]],{seg:56}),s,2.0).translate(0,CY,zt),'body',[0,0,0],null,true);
- for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2;nut(cy,[s*2.06,CY+Math.cos(a)*.3,zt+Math.sin(a)*.3],true,.03,.03);}
- add(cy,new THREE.PlaneGeometry(.16,.05),new THREE.MeshStandardMaterial({map:ctex(128,40,(x,w,h)=>{x.fillStyle='#e9ece9';x.fillRect(0,0,w,h);x.fillStyle='#111';x.font='bold 14px sans-serif';x.fillText(s<0?'1st stage  L':'1st stage  R',6,26);},null,true)}),[s*1.65,CY,zt+.343]);
- const pi=part('piston'+nm,`Piston, rings and rod ${lab}`,'Piston',[s*.4,1.2,.9],[s*1.6,.0,0],'piston');
- const piG=new THREE.Group();pi.g.add(piG);add(pi,cylX(.215,.12,40),'machined',[0,0,0],null,true,piG);for(const x of[-.035,0,.035])add(pi,cylX(.218,.012,40),'black',[x,0,0],null,true,piG);add(pi,cylX(.03,1.15,12),'machined',[-s*.575,0,0],null,false,piG);
- const xh=part('xhead'+nm,`Crosshead ${lab}`,'Crosshead',[s*.2,.9,.7],[s*.5,.0,0],'xhead');const xhG=new THREE.Group();xh.g.add(xhG);add(xh,rbox(.16,.24,.24,.03),'steel',[0,0,0],null,true,xhG);add(xh,cylZ(.035,.26,12),'machined',[0,0,0],null,true,xhG);
- const cr=part('rod'+nm,`Connecting rod ${lab}`,'Con rod',[s*.2,1.4,.6],[s*.25,.1,0],'rod');const crG=new THREE.Group();cr.g.add(crG);add(cr,box(.45,.07,.05),'steel',[0,0,0],null,true,crG);add(cr,cylZ(.07,.07,20),'steel',[-.225,0,0],null,true,crG);
- /* valves: suction on top, discharge below, head end (outer) and crank end (inner) */
- const vv=part('valves'+nm,`Suction and discharge valves ${lab}`,'Valves',[0,.5,0],[s*1.85,.15,.2],'valves');const covers={};
- for(const[x,end]of[[s*1.47,'CE'],[s*1.85,'HE']])for(const[y,typ]of[[CY+.33,'S'],[CY-.33,'D']]){const up=typ==='S'?1:-1,G=new THREE.Group();G.position.set(x,y,zt);vv.g.add(G);
-  add(vv,cyl(.11,.06,28),'body',[0,0,0],null,false,G);const cvG=new THREE.Group();cvG.position.y=up*.05;G.add(cvG);add(vv,cyl(.13,.04,28),'body',[0,0,0],null,false,cvG);add(vv,cyl(.06,.05,20),'body',[0,up*.04,0],null,false,cvG);
-  const cm=cvG.children[0];covers[end+typ]={G,cvG,cm,nuts:[]};for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const n=add(vv,cyl(.02,.025,6),'nut',[Math.cos(a)*.105,up*.032,Math.sin(a)*.105],null,false,cvG);covers[end+typ].nuts.push(n);}
-  const vlG=new THREE.Group();vlG.position.y=-up*.02;G.add(vlG);add(vv,cyl(.09,.025,28),'steel',[0,0,0],null,false,vlG);for(const r of[.03,.055,.08])add(vv,new THREE.TorusGeometry(r,.006,6,28).rotateX(Math.PI/2),typ==='S'?'seat':'gasket',[0,-up*.016,0],null,false,vlG);covers[end+typ].vlG=vlG;}
- /* pulsation bottles */
- const sb=part('sbottle'+nm,`Suction pulsation bottle ${lab}`,'Suction bottle',[0,.55,0],[s*1.66,.62,.25],'sbottle');
- add(sb,lathe(sph(.24,.2),{seg:40}).scale(1,1,1),BI,[s*1.66,CY+.78,.45],null,true);add(sb,lathe(sph(.24,.2),{seg:40}),BI,[s*1.66,CY+.78,-.45],null,true);
- add(sb,cylZ(.24,.9,40),'body',[s*1.66,CY+.78,0],null,true);
- for(const x of[1.47,1.85])pipeSeg(sb,[s*x,CY+.38,zt],[s*x,CY+.58,zt],.09,.07);
- const db=part('dbottle'+nm,`Discharge pulsation bottle ${lab}`,'Discharge bottle',[0,-.15,.5],[s*1.66,-.78,.3],'dbottle');
- add(db,cylZ(.15,.9,32),'body',[s*1.66,CY-.6,-.05],null,true);for(const z of[-.5,.4])add(db,new THREE.SphereGeometry(.15,24,14),'body',[s*1.66,CY-.6,z],null,true);
- for(const x of[1.47,1.85])pipeSeg(db,[s*x,CY-.38,zt],[s*x,CY-.47,zt],.07,.05);
- SIDE[s]={pi,piG,xhG,crG,zt,covers,cyl:cy};}
+add(mo,rbox(.22,.14,.24,.02),'act',[0,CY+.34,-1.25]);add(mo,box(.6,.7,.7),'act',[0,-.75,-1.35]);add(mo,cylZ(.05,.15,16),'machined',[0,CY,-.85]);
+/* per side: crosshead guide, crosshead, connecting rod, distance piece and packing, water-jacketed double-acting cylinder,
+   valves in top (suction) and bottom (discharge) pockets, clearance pocket on the head, pulsation bottles behind */
+const SIDE={},CH=[];
+const chGeo=new THREE.CylinderGeometry(.211,.211,1,40,1,true).rotateZ(Math.PI/2).translate(.5,0,0),pkGeo=new THREE.CylinderGeometry(.1,.1,1,28,1,true).rotateZ(Math.PI/2).translate(.5,0,0);
+const capGeo=new THREE.CircleGeometry(.211,40).rotateY(Math.PI/2);
+function chMat(){const m=new THREE.MeshStandardMaterial({color:0x4aa8ff,emissive:0x4aa8ff,emissiveIntensity:.6,transparent:true,opacity:.62,roughness:.4,metalness:0,depthWrite:false,side:THREE.DoubleSide,clippingPlanes:[clipPlane]});return m;}
+for(const s of[-1,1]){const nm=s<0?'L':'R',zt=s<0?.06:-.06,lab=s<0?'(left)':'(right)';
+ const gd=part('guide'+nm,`Crosshead guide ${lab}`,'Crosshead guide',[s*.15,0,.35],[s*.66,.18,.25],'guide');
+ add(gd,toX(lathe([[.13,0],[.2,0],[.2,.62],[.26,.62],[.26,.7],[.13,.7],[.13,0]],{seg:48}),s,.3).translate(0,CY,zt),BI,[0,0,0],null,true);
+ add(gd,toX(ring(.2,.28,0,.04,48),s,.3).translate(0,CY,zt),'body',[0,0,0],null,true);
+ add(gd,box(.4,.06,.2),'body',[s*.7,-.95,zt],null,false);add(gd,box(.08,.62,.08),'body',[s*.7,-.66,zt],null,false);
+ const dp=part('dpiece'+nm,`Distance piece and rod packing ${lab}`,'Distance piece',[s*.45,0,.55],[s*1.13,.22,.3],'dpiece');
+ for(const[yy,zz]of[[.17,.17],[.17,-.17],[-.17,.17],[-.17,-.17]])add(dp,cylX(.025,.26,8),'body',[s*1.13,CY+yy,zt+zz],null,true);
+ add(dp,toX(ring(.032,.09,0,.05,32),s,1.0).translate(0,CY,zt),'black',[0,0,0],null,true);
+ for(let i=0;i<5;i++)add(dp,toX(ring(.031,.09,0,.024,32),s,1.14+i*.025).translate(0,CY,zt),i%2?'steel':'black',[0,0,0],null,true);
+ add(dp,cyl(.012,.4,8),'ss',[s*1.2,CY+.3,zt-.1]);add(dp,cyl(.025,.06,10),'steel',[s*1.08,CY-.24,zt]);
+ const cy=part('cyl'+nm,`Compressor cylinder ${lab}`,'Cylinder',[s*.9,0,0],[s*1.66,.5,.3],'cyl');
+ const yp=[PX.CE-1.32,PX.HE-1.32];
+ add(cy,toX(lathe([[.22,0],[.34,0],[.34,.68],[.22,.68],[.22,0]],{seg:64,step:.02,skip:(x,y,z)=>Math.abs(z)<.085&&yp.some(q=>Math.abs(y-q)<.085)}),s,1.32).translate(0,CY,zt),['body','bore'],[0,0,0],null,true);
+ add(cy,toX(lathe([[.25,.03],[.31,.03],[.31,.65],[.25,.65],[.25,.03]],{seg:64,step:.02,skip:(x,y,z)=>Math.abs(z)<.1&&yp.some(q=>Math.abs(y-q)<.1)}),s,1.32).translate(0,CY,zt),['water','water'],[0,0,0],null,true);
+ add(cy,toX(ring(.032,.40,0,.06,56),s,1.26).translate(0,CY,zt),'body',[0,0,0],null,true);
+ add(cy,toX(ring(.09,.40,0,.07,56),s,2.0).translate(0,CY,zt),'body',[0,0,0],null,true);
+ for(let i=0;i<10;i++){const a=i/10*Math.PI*2+.3;nut(cy,[s*2.085,CY+Math.cos(a)*.36,zt+Math.sin(a)*.36],true,.024,.03);nut(cy,[s*1.245,CY+Math.cos(a)*.37,zt+Math.sin(a)*.37],true,.022,.03);}
+ add(cy,box(.14,.6,.3),'body',[s*1.66,-.8,zt],null,false);
+ for(const[x,y]of[[1.4,-.3],[1.92,.3]])add(cy,cylZ(.025,.14,10),'ss',[s*x,CY+y,zt-.38],null,false);
+ const vv=part('valves'+nm,`Suction and discharge valves ${lab}`,'Valves',[s*.9,0,.9],[s*1.9,.62,.2],'valves');const covers={};
+ for(const end of['CE','HE'])for(const typ of['S','D']){const x=s*PX[end],up=typ==='S'?1:-1;
+  const Gc=new THREE.Group();Gc.position.set(x,CY,zt);cy.g.add(Gc);const Gv=new THREE.Group();Gv.position.set(x,CY,zt);vv.g.add(Gv);
+  add(cy,ring(.068,.085,up>0?.2:-.36,up>0?.36:-.2,32),BI,[0,0,0],null,true,Gc);
+  const a=up>0?.34:-.49,b=up>0?.49:-.34;
+  add(cy,lathe([[.085,a],[.118,a],[.118,b],[.085,b],[.085,a]],{seg:40,step:.012,skip:(x,y,z)=>z<-.05&&Math.abs(x)<.048&&Math.abs(Math.abs(y)-.445)<.048}),BI,[0,0,0],null,true,Gc);
+  add(cy,lathe([[.036,0],[.05,0],[.05,.34],[.036,.34],[.036,0]],{seg:24}).rotateX(-Math.PI/2).translate(0,up*.445,-.1),BI,[0,0,0],null,true,Gc);
+  const cvG=new THREE.Group();Gv.add(cvG);const cm=add(vv,cyl(.118,.04,32),'body',[0,up*.51,0],null,true,cvG);add(vv,cyl(.06,.03,24),'body',[0,up*.545,0],null,true,cvG);
+  const nuts=[];for(let i=0;i<6;i++){const q=i/6*Math.PI*2;nuts.push(add(vv,cyl(.017,.025,6),'nut',[Math.cos(q)*.098,up*.535,Math.sin(q)*.098],null,false,cvG));}
+  const vlG=new THREE.Group();vlG.position.y=up*.38;Gv.add(vlG);
+  for(const[r0,r1]of[[0,.018],[.03,.046],[.058,.072]])add(vv,lathe([[r0,.006],[r1,.006],[r1,.022],[r0,.022],[r0,.006]],{seg:32}),'steel',[0,0,0],null,true,vlG);
+  add(vv,ring(.072,.085,-.032,.022,32),'steel',[0,0,0],null,true,vlG);
+  for(const[r0,r1]of[[0,.024],[.038,.052],[.064,.072]])add(vv,lathe([[r0,-.032],[r1,-.032],[r1,-.022],[r0,-.022],[r0,-.032]],{seg:32}),'gasket',[0,0,0],null,true,vlG);
+  const plG=new THREE.Group();vlG.add(plG);add(vv,ring(.012,.066,-.004,.004,32),'peek',[0,0,0],null,true,plG);
+  for(const r of[.03,.058])for(let i=0;i<6;i++){const q=i/6*Math.PI*2+r*20;add(vv,cyl(.004,.018,5),'spring',[Math.cos(q)*r*.85,-.013,Math.sin(q)*r*.85],null,true,plG);}
+  covers[end+typ]={G:Gv,cvG,cm,nuts,vlG,plG,lift:0,up};}
+ /* clearance pocket (capacity control) on the head end */
+ const vp=part('vvcp'+nm,`Clearance pocket (capacity control) ${lab}`,'Clearance pocket',[s*1.5,0,0],[s*2.32,.2,.15],'vvcp');
+ add(vp,toX(lathe([[.105,0],[.15,0],[.15,.3],[.105,.3],[.105,0]],{seg:40}),s,2.07).translate(0,CY,zt),BI,[0,0,0],null,true);
+ add(vp,toX(ring(.025,.15,.3,.34,40),s,2.07).translate(0,CY,zt),'body',[0,0,0],null,true);
+ const plG=new THREE.Group();vp.g.add(plG);add(vp,cylX(.1,.04,32),'machined',[0,0,0],null,false,plG);add(vp,cylX(.02,.42,10),'machined',[s*.23,0,0],null,false,plG);
+ const hw=new THREE.Group();hw.position.set(s*2.52,CY,zt);vp.g.add(hw);add(vp,new THREE.TorusGeometry(.11,.012,8,32).rotateY(Math.PI/2),'wheel',[0,0,0],null,false,hw);for(let i=0;i<3;i++){const k=add(vp,box(.012,.22,.012),'wheel',[0,0,0],null,false,hw);k.rotation.x=i/3*Math.PI;}
+ /* moving parts (never cut, so they read as solid parts inside the section) */
+ const pi=part('piston'+nm,`Piston, rings and rod ${lab}`,'Piston',[s*.6,0,1.5],[s*1.66,.26,0],'piston');
+ const piG=new THREE.Group();pi.g.add(piG);add(pi,cylX(.212,.14,48),'machined',[0,0,0],null,false,piG);
+ for(const x of[-.05,-.022,.022,.05])add(pi,cylX(.217,.014,48),'black',[x,0,0],null,false,piG);add(pi,cylX(.2175,.03,48),'peek',[0,0,0],null,false,piG);
+ add(pi,cylX(.03,PO-.15,12),'machined',[-s*(.07+(PO-.15)/2),0,0],null,false,piG);add(pi,cylX(.045,.03,6),'nut',[s*.085,0,0],null,false,piG);
+ const xh=part('xhead'+nm,`Crosshead ${lab}`,'Crosshead',[s*.3,0,1.2],[s*.6,.22,0],'xhead');const xhG=new THREE.Group();xh.g.add(xhG);
+ add(xh,cylX(.124,.18,32),'steel',[0,0,0],null,false,xhG);for(const y of[-1,1])add(xh,box(.18,.012,.12),'seat',[0,y*.12,0],null,false,xhG);
+ add(xh,cylZ(.04,.24,16),'machined',[0,0,0],null,false,xhG);add(xh,cylX(.05,.04,6),'nut',[s*.11,0,0],null,false,xhG);
+ const cr=part('rod'+nm,`Connecting rod ${lab}`,'Con rod',[s*.15,0,1.4],[s*.3,.32,0],'rod');const crG=new THREE.Group();cr.g.add(crG);
+ add(cr,box(ROD-.12,.07,.045),'steel',[0,0,0],null,false,crG);add(cr,cylZ(.08,.05,24),'steel',[-ROD/2,0,0],null,false,crG);add(cr,cylZ(.056,.05,20),'steel',[ROD/2,0,0],null,false,crG);
+ /* gas in each end of the cylinder (colour = pressure) */
+ for(const end of['HE','CE']){const m=chMat();const g=new THREE.Group();world.add(g);const me=new THREE.Mesh(chGeo,m);me.renderOrder=2;g.add(me);let pk=null;if(end==='HE'){pk=new THREE.Mesh(pkGeo,m);pk.renderOrder=2;g.add(pk);}
+  const cp=new THREE.Mesh(capGeo,m);cp.renderOrder=2;g.add(cp);CH.push({s,end,zt,P:30,V:.2,ph:'',m,g,me,pk,cp});}
+ /* pulsation bottles behind the cylinder */
+ const sb=part('sbottle'+nm,`Suction pulsation bottle ${lab}`,'Suction bottle',[s*.9,.35,-.5],[s*1.66,SBY+.28,zt+BZ],'sbottle');
+ add(sb,cylX(.17,.7,40),'body',[s*1.66,SBY,zt+BZ],null,true);for(const e of[-1,1])add(sb,new THREE.SphereGeometry(.17,32,16),'body',[s*(1.66+e*.35),SBY,zt+BZ],null,true);
+ pipeSeg(sb,[s*1.66,SBY+.14,zt+BZ],[s*1.66,SH,zt+BZ],.1,.08);
+ const db=part('dbottle'+nm,`Discharge pulsation bottle ${lab}`,'Discharge bottle',[s*.9,0,-.7],[s*1.66,DBY-.25,zt+BZ],'dbottle');
+ add(db,cylX(.15,.7,36),'body',[s*1.66,DBY,zt+BZ],null,true);for(const e of[-1,1])add(db,new THREE.SphereGeometry(.15,28,14),'body',[s*(1.66+e*.35),DBY,zt+BZ],null,true);
+ pipeSeg(db,[s*1.66,DBY-.12,zt+BZ],[s*1.66,DY,zt+BZ],.1,.08);
+ for(const x of[1.38,1.94])add(db,box(.06,.43,.2),'galv',[s*x,-.88,zt+BZ],null,false);
+ SIDE[s]={pi,piG,xhG,crG,zt,covers,cyl:cy,plG,hw};}
+/* instruments */
+const ins=part('instr','Instruments (temperature, vibration, rod drop)','Instruments',[0,.4,.4],[1.66,-.62,-.35]);
+for(const s of[-1,1]){const zt=SIDE[s].zt;add(ins,cylZ(.018,.16,8),'ss',[s*1.66+.1*s,DY+.12,zt+BZ+.1]);add(ins,rbox(.07,.07,.07,.01),'ss',[s*1.66+.1*s,DY+.12,zt+BZ+.2]);}
+add(ins,rbox(.1,.08,.1,.01),'yellow',[-.15,FT+.09,-.25]);
 /* suction header with isolation valve; discharge header with isolation and blowdown */
 const suc=part('suction','Suction header and isolation valve','Suction',[0,0,0],[-2.6,.65,.2]);
-pipeSeg(suc,[-1.66,CY+1.02,0],[-1.66,CY+1.32,0],.12,.1);pipeSeg(suc,[1.66,CY+1.02,0],[1.66,CY+1.32,0],.12,.1);
-pipeSeg(suc,[-2.6,CY+1.32,0],[1.66,CY+1.32,0],.13,.11);joint(suc,[-2.6,CY+1.32,0]);joint(suc,[1.66,CY+1.32,0]);joint(suc,[-1.66,CY+1.32,0]);
-pipeSeg(suc,[-2.6,-.75,0],[-2.6,CY+1.32,0],.13,.11);joint(suc,[-2.6,-.75,0]);pipeSeg(suc,[-4.2,-.75,0],[-3.15,-.75,0],.13,.11);pipeSeg(suc,[-2.85,-.75,0],[-2.6,-.75,0],.13,.11);
+pipeSeg(suc,[-4.2,-.75,0],[-3.15,-.75,0]);pipeSeg(suc,[-2.85,-.75,0],[-2.6,-.75,0]);joint(suc,[-2.6,-.75,0]);
+pipeSeg(suc,[-2.6,-.75,0],[-2.6,SH,0]);joint(suc,[-2.6,SH,0]);pipeSeg(suc,[-2.6,SH,0],[-2.6,SH,BZ]);joint(suc,[-2.6,SH,BZ]);
+pipeSeg(suc,[-2.6,SH,BZ],[1.66,SH,BZ]);joint(suc,[1.66,SH,BZ]);joint(suc,[-1.66,SH,BZ]);
 gauge(suc,'ps',[-2.6,.2,.26],60);add(suc,cylZ(.02,.12,8),'ss',[-2.6,.2,.18]);
 const SV=smallValve(part('sucValve','Suction isolation valve','Suction valve',[0,0,0],[-3,-.45,.3]),'x',[-3,-.75,0]);
 const dis=part('discharge','Discharge header','Discharge',[0,0,0],[2.9,-.5,-1.6]);
-for(const s of[-1,1]){pipeSeg(dis,[s*1.66,CY-.6,-.55],[s*1.66,CY-.6,-1.9],.1,.08);joint(dis,[s*1.66,CY-.6,-1.9],.1);}
-pipeSeg(dis,[-1.66,CY-.6,-1.9],[3.4,CY-.6,-1.9],.12,.1);joint(dis,[3.4,CY-.6,-1.9],.12);
-gauge(dis,'pd',[2.2,CY-.6+.24,-1.78],100);add(dis,cyl(.02,.12,8),'ss',[2.2,CY-.6+.13,-1.9]);
-pipeSeg(dis,[3.4,CY-.6,-1.55],[3.4,CY-.6,0],.12,.1);joint(dis,[3.4,CY-.6,0],.12);pipeSeg(dis,[3.4,CY-.6,0],[3.85,CY-.6,0],.12,.1);pipeSeg(dis,[4.15,CY-.6,0],[4.8,CY-.6,0],.12,.1);
-const DV=smallValve(part('disValve','Discharge isolation valve','Discharge valve',[0,0,0],[4,-.65,.3]),'x',[4,CY-.6,0]);
-const BD=smallValve(part('blowdown','Blowdown valve (to flare)','Blowdown',[0,0,0],[2.6,-.2,-1.6]),'y',[2.6,CY-.15,-1.9]);
-pipeSeg(dis,[2.6,CY-.6,-1.9],[2.6,CY-.3,-1.9],.08,.06);pipeSeg(dis,[2.6,CY,-1.9],[2.6,1.6,-1.9],.08,.06);
+for(const s of[-1,1]){const zt=SIDE[s].zt;joint(dis,[s*1.66,DY,zt+BZ],.1);pipeSeg(dis,[s*1.66,DY,zt+BZ],[s*1.66,DY,-1.9],.1,.08);joint(dis,[s*1.66,DY,-1.9],.1);}
+pipeSeg(dis,[-1.66,DY,-1.9],[3.4,DY,-1.9],.12,.1);joint(dis,[3.4,DY,-1.9],.12);
+gauge(dis,'pd',[2.2,DY+.24,-1.78],100);add(dis,cyl(.02,.12,8),'ss',[2.2,DY+.13,-1.9]);
+pipeSeg(dis,[3.4,DY,-1.9],[3.4,DY,0],.12,.1);joint(dis,[3.4,DY,0],.12);pipeSeg(dis,[3.4,DY,0],[3.85,DY,0],.12,.1);pipeSeg(dis,[4.15,DY,0],[4.8,DY,0],.12,.1);
+const DV=smallValve(part('disValve','Discharge isolation valve','Discharge valve',[0,0,0],[4,-.65,.3]),'x',[4,DY,0]);
+const BD=smallValve(part('blowdown','Blowdown valve (to flare)','Blowdown',[0,0,0],[2.6,-.2,-1.6]),'y',[2.6,-.5,-1.9]);
+pipeSeg(dis,[2.6,DY,-1.9],[2.6,-.8,-1.9],.08,.06);pipeSeg(dis,[2.6,-.2,-1.9],[2.6,1.6,-1.9],.08,.06);
 /* valve inspection mat and feeler gauge prop */
 const matG=new THREE.Group();world.add(matG);{const m=new THREE.Mesh(box(.7,.02,.5),new THREE.MeshStandardMaterial({color:0x2a3c48,roughness:.9}));m.position.set(2.4,-1.09,.95);matG.add(m);}
-const feeler=new THREE.Group();world.add(feeler);{const f=new THREE.Mesh(box(.12,.004,.02),mat('steel'));f.position.set(.62,CY+.13,.2);feeler.add(f);}feeler.visible=false;
-/* gas path particles: inlet, header, bottles, valves, cylinders, discharge */
-const PATHS=[];for(const s of[-1,1]){const zt=SIDE[s].zt;const P=[[-4.2,-.75,0],[-2.6,-.75,0],[-2.6,CY+1.32,0],[s*1.66,CY+1.32,0],[s*1.66,CY+.78,0],[s*1.66,CY+.45,zt],[s*1.66,CY,zt],[s*1.66,CY-.45,zt],[s*1.66,CY-.6,-.05],[s*1.66,CY-.6,-1.9],[3.4,CY-.6,-1.9],[3.4,CY-.6,0],[4.6,CY-.6,0]].map(q=>new V(...q));
- const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+P[i].distanceTo(P[i-1]));PATHS.push({P,L,T:L[L.length-1],s});}
-const GN=760,gU=new Float32Array(GN),gO=new Float32Array(GN*2),gP=new Float32Array(GN*3),gC=new Float32Array(GN*3);
+const feeler=new THREE.Group();world.add(feeler);{const f=new THREE.Mesh(box(.2,.003,.05),mat('steel'));f.position.set(.62,CY+.127,-.06);feeler.add(f);const h=new THREE.Mesh(box(.08,.02,.06),mat('red'));h.position.set(.76,CY+.15,-.06);feeler.add(h);}feeler.visible=false;
+/* gas particles: main lines (inlet to suction bottles, discharge bottles to outlet) and jets through each valve while it is open */
+const GPATH=[],COLS=[.4,.8,1],COLD=[1,.48,.14];
+function gpath(pts,n,r,col,kind,ref){const P=pts.map(q=>new V(...q));const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+P[i].distanceTo(P[i-1]));GPATH.push({P,L,T:L[L.length-1],n,r,col,kind,ref});}
+for(const s of[-1,1]){const zt=SIDE[s].zt,cv=SIDE[s].covers;
+ gpath([[-4.2,-.75,0],[-2.6,-.75,0],[-2.6,SH,0],[-2.6,SH,BZ],[s*1.66,SH,BZ],[s*1.66,SBY,zt+BZ],[s*1.66+.2,SBY,zt+BZ]],150,.08,COLS,'suc');
+ gpath([[s*1.66,DBY,zt+BZ],[s*1.66,DY,zt+BZ],[s*1.66,DY,-1.9],[3.4,DY,-1.9],[3.4,DY,0],[4.7,DY,0]],140,.07,COLD,'dis');
+ for(const end of['CE','HE']){const x=s*PX[end];
+  gpath([[x,SBY,zt+BZ],[x,SBY,zt],[x,CY+.22,zt],[x,CY+.04,zt]],34,.03,COLS,'jet',cv[end+'S']);
+  gpath([[x,CY-.04,zt],[x,CY-.22,zt],[x,DBY,zt],[x,DBY,zt+BZ]],34,.03,COLD,'jet',cv[end+'D']);}}
+let GN=0;for(const pa of GPATH){pa.i0=GN;GN+=pa.n;}
+const gU=new Float32Array(GN),gO=new Float32Array(GN*2),gP=new Float32Array(GN*3),gC=new Float32Array(GN*3);
 for(let i=0;i<GN;i++){gU[i]=Math.random();const a=Math.random()*6.283,r=Math.sqrt(Math.random());gO[i*2]=Math.cos(a)*r;gO[i*2+1]=Math.sin(a)*r;}
 const gG=new THREE.BufferGeometry();gG.setAttribute('position',new THREE.BufferAttribute(gP,3));gG.setAttribute('color',new THREE.BufferAttribute(gC,3));
-const gPts=new THREE.Points(gG,new THREE.PointsMaterial({size:.05,map:T.dot,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));gPts.frustumCulled=false;world.add(gPts);
+const gPts=new THREE.Points(gG,new THREE.PointsMaterial({size:.058,map:T.dot,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));gPts.frustumCulled=false;gPts.renderOrder=3;world.add(gPts);
 const _q1=new V(),_q2=new V();
 function gAt(pa,u,i,o){const d=u*pa.T;let k=1;while(k<pa.L.length-1&&pa.L[k]<d)k++;const a=pa.P[k-1],b=pa.P[k],t=(d-pa.L[k-1])/(pa.L[k]-pa.L[k-1]||1);o.lerpVectors(a,b,Math.min(1,t));_q1.subVectors(b,a).normalize();
- const r=k===5||k===6||k===7?.12:k===4?.16:k>=8?.08:.09;const p=gO[i*2]*r,q=gO[i*2+1]*r;if(Math.abs(_q1.x)>.7){o.y+=p;o.z+=q;}else if(Math.abs(_q1.y)>.7){o.x+=p;o.z+=q;}else{o.x+=p;o.y+=q;}return k;}
+ const r=pa.kind==='jet'?pa.r*(k===3?2.6:1):pa.r*((pa.kind==='suc'&&k>=5)||(pa.kind==='dis'&&k===1)?1.6:1);const p=gO[i*2]*r,q=gO[i*2+1]*r;if(Math.abs(_q1.x)>.7){o.y+=p;o.z+=q;}else if(Math.abs(_q1.y)>.7){o.x+=p;o.z+=q;}else{o.x+=p;o.y+=q;}return k;}
 /* simulation (same state names as the pump engine) */
 const VALVE={state:()=>({f:0,k:1}),sq:(hy,hz)=>[hy,hz]};
 const wheel=new THREE.Group();function lcd(){}const drainH=new THREE.Object3D();
-const ROD=.45,CR=.15,PO=1.15,_cp=new V();
 function kinematics(){for(const s of[-1,1]){const Sd=SIDE[s],th=S.ang+(s<0?Math.PI:0);const cx=CR*Math.cos(th),cyv=CR*Math.sin(th);const dx=Math.sqrt(ROD*ROD-cyv*cyv);const xc=cx+s*dx;
- Sd.xhG.position.set(xc+s*.08,CY,Sd.zt);Sd.piG.position.set(xc+s*PO,CY,Sd.zt);const mx=(cx+xc)/2,my=CY+cyv/2;Sd.crG.position.set(mx,my,Sd.zt);Sd.crG.rotation.z=Math.atan2(-cyv,xc-cx);}}
+ Sd.xhG.position.set(xc,CY,Sd.zt);Sd.piG.position.set(xc+s*PO,CY,Sd.zt);Sd.crG.position.set((cx+xc)/2,CY+cyv/2,Sd.zt);Sd.crG.rotation.z=Math.atan2(-cyv,xc-cx);}}
 crank.anim=()=>{crS.rotation.z=S.ang;};flyP.anim=()=>{flS.rotation.z=S.ang;};
 const HOT=SIDE[1].covers.HED;
+const CCOOL=new THREE.Color(0x2f86ea),CHOT=new THREE.Color(0xff3c00);
+function cycle(dt){const Ps=S.ps,Pd=Math.max(S.pd,Ps),run=S.rpm>5&&Pd>Ps+1,trv=(1-S.dv)*.4,vis=(S.cut||S.xray)&&S.explode<.01&&Ps+Pd>1;
+ for(const c of CH){const Sd=SIDE[c.s],xp=Math.abs(Sd.piG.position.x),cv=Sd.covers,sv=cv[c.end+'S'],dv=cv[c.end+'D'];
+  const V=c.end==='HE'?2.0-(xp+.07)+.03+(1-S.dv)*.38:(xp-.07)-1.32+.03;let so=0,dO=0;
+  if(run){let P=c.P*Math.pow(c.V/V,1.25);if(S.cav&&c.s===1&&c.end==='HE')P+=(Pd-P)*Math.min(1,dt*(S.slow?1.6:9));
+   if(P<=Ps){P=Ps;so=1;}if(P>=Pd){P=Pd;dO=1;}c.ph=so?'Suction':dO?'Discharge':V<c.V?'Compression':'Expansion';c.P=P;}
+  else{c.P+=(Ps-c.P)*Math.min(1,dt*2);c.ph=S.rpm>5?'Idle':'Stopped';}
+  c.V=V;const k=Math.min(1,dt*28);sv.lift+=(so-sv.lift)*k;dv.lift+=(dO-dv.lift)*k;
+  const t=Pd>Ps+1?Math.max(0,Math.min(1,(c.P-Ps)/(Pd-Ps))):0;c.m.color.lerpColors(CCOOL,CHOT,t);c.m.emissive.copy(c.m.color);
+  c.g.visible=vis;const s=c.s;
+  if(c.end==='HE'){const x0=xp+.07;c.me.position.set(s*x0,CY,c.zt);c.me.scale.set(s*(2.0-x0),1,1);c.pk.position.set(s*2.0,CY,c.zt);c.pk.scale.set(s*(.11+trv),1,1);c.cp.position.set(s*(x0+.001),CY,c.zt);}
+  else{const x1=xp-.07;c.me.position.set(s*1.32,CY,c.zt);c.me.scale.set(s*(x1-1.32),1,1);c.cp.position.set(s*(x1-.001),CY,c.zt);}}
+ if(S.rpm<5||!run)for(const s of[-1,1])for(const kk in SIDE[s].covers){const v=SIDE[s].covers[kk];v.lift+=(0-v.lift)*Math.min(1,dt*10);}
+ for(const s of[-1,1]){for(const kk in SIDE[s].covers){const v=SIDE[s].covers[kk];v.plG.position.y=-.016*v.lift;}SIDE[s].plG.position.set(s*(2.11+trv),CY,SIDE[s].zt);SIDE[s].hw.rotation.x=-s*trv*40;}
+ HOT.plG.rotation.x=S.cav?.32:0;HOT.plG.position.z=S.cav?.01:0;
+ const R=CH.find(c=>c.s===1&&c.end==='HE'),C=CH.find(c=>c.s===1&&c.end==='CE');S.phHE=R.ph;S.phCE=C.ph;}
 function pumpTick(dt,now){
  if(!S.power)S.run=false;const tR=S.run?990:0;S.rpm+=Math.max(-300*dt,Math.min(500*dt,tR-S.rpm));const n=S.rpm/990;
  const line=S.sucOpen?1:S.filled;S.ps=30*line*(S.drain?0:1);
  const can=S.sucOpen&&S.disOpen&&S.filled>.9;const cap=S.dv*(S.cav?.78:1);S.q=can?n*cap:0;
  S.pd=S.drain?0:can?30+40*n*(S.dv*.6+.4):S.ps;S.amp=S.rpm<1?0:(S.run&&n<.97?420*(1-n)+80*n:90+120*S.q);
  S.tdis=S.rpm<5?Math.max(40,(S.tdis||120)-dt*2):(S.cav?152:122)*(.5+.5*n);S.oilp=3.6*Math.min(1,n*1.3);
- S.ang+=n*dt*7;flow=S.q;kinematics();
+ const sm=S.slow?.22:1;S.ang+=n*dt*7*sm;flow=S.q;kinematics();cycle(dt*sm);
  S.guardE+=(S.guard-S.guardE)*Math.min(1,dt*1.5);S.spacerE+=(S.spacer-S.spacerE)*Math.min(1,dt*1.5);
- /* hot leaking valve glows; cover off / valve out animation (right head-end discharge valve) */
+ /* hot leaking valve glows; cover off / valve out animation (right head-end discharge valve, bottom pocket) */
  {const m=HOT.cm.material;const hot=S.cav&&S.rpm>300;m.emissive.setHex(hot?0xff3a10:0);m.emissiveIntensity=hot?.35+.25*Math.sin(now*.006):0;m.userData.keep=hot;}
- {const e=ease(S.guardE),v=ease(S.spacerE);HOT.cvG.position.set(e*.55,-.05-e*.36,e*1.1);HOT.vlG.position.set(v*.78,.02-v*.38,v*1.0);HOT.vlG.children.slice(1).forEach((c,i)=>{c.position.y=.016+v*(i+1)*.05;});}
+ {const path=(e,dx,dy,dz,o)=>{const a=cl(e/.3),b=ease(cl((e-.3)/.7));o.set(b*dx,-.13*a+b*(dy+.13),b*dz);};path(S.guardE,.35,-.45,1.01,HOT.cvG.position);const v=S.spacerE;path(v,.68,-.57,1.01,_q2);HOT.vlG.position.set(_q2.x,-.38+_q2.y,_q2.z);}
  feeler.visible=S.laser;
  for(const[v,o,t]of[[SV,S.sucOpen,-Math.PI/2],[DV,S.disOpen,-Math.PI/2],[BD,!S.drain,Math.PI/2]]){const tg=o?0:t;v.lv.rotation.z+=(tg-v.lv.rotation.z)*Math.min(1,dt*4);v.bG.rotation.z=v.lv.rotation.z;}
  if(needles.oil){needles.oil.piv.rotation.z=-(-135+270*S.oilp/10)*Math.PI/180;needles.ps.piv.rotation.z=-(-135+270*S.ps/60)*Math.PI/180;needles.pd.piv.rotation.z=-(-135+270*S.pd/100)*Math.PI/180;}
  const show=S.showGas&&S.explode<.01&&S.ps+S.pd>1;gPts.visible=show;if(!show)return;
- const pulse=1+.5*Math.sin(S.ang*2),sp=S.q*1.3;
- for(let i=0;i<GN;i++){const pa=PATHS[i&1];let u=gU[i];u+=sp*pulse*dt/pa.T*(.8+.4*((i*13)%10)/10);if(u>1)u-=1;gU[i]=u;const k=gAt(pa,u,i,_q2);const j=i*3;
-  if(S.q<.01){_q2.x+=(Math.random()-.5)*.003;_q2.y+=(Math.random()-.5)*.003;}
-  const disc=k>=7;if(disc&&S.pd<1||!disc&&S.ps<1){gP[j+1]=-99;continue;}gP[j]=_q2.x;gP[j+1]=_q2.y;gP[j+2]=_q2.z;
-  const hot=disc?1:0;gC[j]=1;gC[j+1]=hot?.42:.75;gC[j+2]=hot?.12:.2;}
+ const pulse=1+.5*Math.sin(S.ang*2),sp=S.q*1.3*(S.slow?.35:1);
+ for(const pa of GPATH){const jet=pa.kind==='jet',on=jet?pa.ref.lift>.35:(pa.kind==='suc'?S.ps>1:S.pd>1);const v=jet?(S.slow?.5:1.6)*n:sp*pulse;
+  for(let q=0;q<pa.n;q++){const i=pa.i0+q,j=i*3;if(!on){gP[j+1]=-99;continue;}let u=gU[i];u+=v*dt/pa.T*(.8+.4*((i*13)%10)/10);if(u>1)u-=1;gU[i]=u;
+   gAt(pa,u,i,_q2);if(!jet&&S.q<.01){_q2.x+=(Math.random()-.5)*.003;_q2.y+=(Math.random()-.5)*.003;}
+   gP[j]=_q2.x;gP[j+1]=_q2.y;gP[j+2]=_q2.z;const c=pa.col;gC[j]=c[0];gC[j+1]=c[1];gC[j+2]=c[2];}}
  gG.attributes.position.needsUpdate=true;gG.attributes.color.needsUpdate=true;}
-
 /* ---------- electrical ---------- */
-const lcs=part('lcs','Local control station (LCS)','LCS',[0,0,0],[2.6,.82,1.7]);
-add(lcs,box(.08,1.7,.08),'galv',[2.6,-.45,1.6]);add(lcs,box(.3,.02,.3),'galv',[2.6,-1.29,1.6]);
-add(lcs,rbox(.36,.46,.18,.02),'ss',[2.6,.5,1.7]);
-const lcsG=add(lcs,cylZ(.035,.03,16),'green',[2.52,.6,1.8]),lcsR=add(lcs,cylZ(.035,.03,16),'red',[2.68,.6,1.8]),lcsY=add(lcs,cylZ(.035,.03,16),'yellow',[2.6,.42,1.8]);
-add(lcs,new THREE.PlaneGeometry(.34,.44),new THREE.MeshBasicMaterial({map:ctex(256,332,(x,w,h)=>{x.fillStyle='#bfc5c9';x.fillRect(0,0,w,h);x.fillStyle='#111';x.textAlign='center';x.font='bold 22px sans-serif';x.fillText('OPEN',.26*w,.42*h);x.fillText('CLOSE',.74*w,.42*h);x.fillText('STOP',.5*w,.84*h);x.font='bold 17px sans-serif';x.fillText('LOCAL  |  REMOTE',.5*w,.2*h);},null,true)}),[2.6,.5,1.797]);add(lcs,box(.03,.07,.02),'black',[2.6,.7,1.805]);
+const LX=3.4,LZ=1.2;const lcs=part('lcs','Local control station (LCS)','LCS',[0,0,0],[LX,.82,LZ+.1]);
+add(lcs,box(.08,1.7,.08),'galv',[LX,-.45,LZ]);add(lcs,box(.3,.02,.3),'galv',[LX,-1.29,LZ]);
+add(lcs,rbox(.36,.46,.18,.02),'ss',[LX,.5,LZ+.1]);
+const lcsG=add(lcs,cylZ(.035,.03,16),'green',[LX-.08,.6,LZ+.2]),lcsR=add(lcs,cylZ(.035,.03,16),'red',[LX+.08,.6,LZ+.2]),lcsY=add(lcs,cylZ(.035,.03,16),'yellow',[LX,.42,LZ+.2]);
+add(lcs,new THREE.PlaneGeometry(.34,.44),new THREE.MeshBasicMaterial({map:ctex(256,332,(x,w,h)=>{x.fillStyle='#bfc5c9';x.fillRect(0,0,w,h);x.fillStyle='#111';x.textAlign='center';x.font='bold 22px sans-serif';x.fillText('START',.26*w,.42*h);x.fillText('STOP',.74*w,.42*h);x.fillText('RESET',.5*w,.84*h);x.font='bold 17px sans-serif';x.fillText('LOCAL  |  REMOTE',.5*w,.2*h);},null,true)}),[LX,.5,LZ+.197]);add(lcs,box(.03,.07,.02),'black',[LX,.7,LZ+.205]);
 const mcc=part('mcc','MCC / RTU panel','MCC / RTU',[0,0,0],[5.2,.8,2.6]);
 add(mcc,rbox(.5,1.9,1,.02),'panel',[5.2,-.35,2.6]);add(mcc,box(.01,1.7,.01),'actDark',[4.945,-.35,2.6]);add(mcc,box(.03,.18,.03),'galv',[4.94,-.3,2.95]);
 for(let i=0;i<5;i++)add(mcc,box(.01,.015,.3),'actDark',[4.945,-.9+i*.04,2.3]);
@@ -486,10 +570,10 @@ const lockG=new THREE.Group();mcc.g.add(lockG);
 const cab=part('cables','Field cabling','Cables',[0,0,0],[.9,1.6,-.7]);
 const P=a=>a.map(q=>new V(...q));
 const CABLES=[
- {k:'power',c:0xff5a3c,pts:P([[4.95,-1.27,2.4],[3.6,-1.27,1],[3,-1.27,-1],[1,-1.27,-1.55],[.35,-1.2,-1.55],[.2,-.4,-1.38],[.1,-.03,-1.27]])},
- {k:'ctrl',c:0x3fd0ff,pts:P([[4.95,-1.27,2.55],[3.8,-1.27,2],[2.65,-1.27,1.62],[2.63,-.2,1.62],[2.6,.27,1.66]])},
- {k:'ctrl',c:0x3fd0ff,pts:P([[2.6,.65,1.6],[2.5,1,.6],[2.1,1.15,-.9],[.6,.5,-1.25],[.12,.02,-1.25]])},
- {k:'fb',c:0x6be38a,rev:true,pts:P([[4.95,-1.27,2.25],[3.45,-1.27,.9],[2.85,-1.27,-1.1],[.95,-1.27,-1.65],[.3,-1.2,-1.65],[.15,-.4,-1.45],[.05,-.03,-1.3]])}];
+ {k:'power',c:0xff5a3c,pts:P([[4.95,-1.27,2.4],[3.6,-1.27,1],[3,-1.27,-1],[1,-1.27,-1.55],[.35,-1.2,-1.55],[.2,-.4,-1.42],[.1,.22,-1.3]])},
+ {k:'ctrl',c:0x3fd0ff,pts:P([[4.95,-1.27,2.55],[4,-1.27,1.6],[3.45,-1.27,1.22],[3.43,-.2,1.22],[3.4,.27,1.26]])},
+ {k:'ctrl',c:0x3fd0ff,pts:P([[3.4,.65,1.2],[3.1,1.3,.3],[2.2,1.35,-1.1],[.6,.7,-1.3],[.12,.27,-1.25]])},
+ {k:'fb',c:0x6be38a,rev:true,pts:P([[4.95,-1.27,2.25],[3.45,-1.27,.9],[2.85,-1.27,-1.1],[.95,-1.27,-1.65],[.3,-1.2,-1.65],[.15,-.4,-1.48],[.05,.22,-1.33]])}];
 const pulses=new THREE.Group();world.add(pulses);
 for(const C of CABLES){C.curve=new THREE.CatmullRomCurve3(C.pts);const m=new THREE.MeshStandardMaterial({color:C.c,emissive:C.c,emissiveIntensity:.4,roughness:.5});m.userData.op=1;C.mesh=add(cab,new THREE.TubeGeometry(C.curve,90,.018,8),m);C.base=C.c;C.p=[];for(let i=0;i<7;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),new THREE.MeshBasicMaterial({color:C.c,toneMapped:false}));pulses.add(s);C.p.push(s);}}
 
@@ -743,7 +827,7 @@ const gas=new THREE.Points(gg,gm);gas.frustumCulled=false;world.add(gas);
 const segFrac=h=>{const R=.3;if(h<=-R)return 0;if(h>=R)return 1;const u=h/R;return 1-(Math.acos(u)-u*Math.sqrt(1-u*u))/Math.PI;};
 
 /* ---------- state ---------- */
-const S={opening:1,target:1,running:false,power:true,gas:true,cut:true,showGas:true,showElec:true,labels:false,run:true,rpm:990,dv:1,disOpen:true,sucOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,guardE:0,spacerE:0,laser:false,cav:false,ps:2,pd:10,q:.8,amp:60,vib:2,ang:0,explode:0,exT:0,sel:null,iso:false,step:-1,tab:'operate',hl:[],cycle:false,site:true,lift:0,bolts:0,locked:false,drain:false};
+const S={opening:1,target:1,running:false,power:true,gas:true,cut:true,showGas:true,showElec:true,labels:false,run:true,rpm:990,dv:1,disOpen:true,sucOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,guardE:0,spacerE:0,laser:false,cav:false,ps:2,pd:10,q:.8,amp:60,vib:2,ang:0,explode:0,exT:0,sel:null,iso:false,step:-1,tab:'operate',hl:[],cycle:false,slow:false,phHE:'',phCE:'',site:true,lift:0,bolts:0,locked:false,drain:false};
 let gasLevel=1,cutC=0,flow=1;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600);}
 function cmd(c){if(c==='stop'){S.running=false;S.target=S.opening;S.cycle=false;ui();return;}if(!S.power){toast('Motor power is isolated. Use the handwheel.');return;}S.target=c==='open'?1:0;S.running=Math.abs(S.target-S.opening)>.001;ui();}
@@ -759,11 +843,11 @@ function fly(k,tgt){let[p,t]=VIEWS[k]||[null,null];if(tgt){t=tgt;p=[t[0]+2.2,t[1
 const ease=u=>u<.5?2*u*u:1-(-2*u+2)**2/2;
 
 /* ---------- UI ---------- */
-function tab(t){S.tab=t;document.body.classList.toggle('mt',t==='maintain');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));if(t==='maintain')goStep(S.step<0?0:S.step);else if(S.lift||S.bolts||S.locked||S.drain||!S.power||!S.gas||S.cycle||S.hl.length||!S.run||S.guard||S.spacer||S.filled<1||S.exT){Object.assign(S,{lift:0,bolts:0,locked:false,drain:false,power:true,gas:true,cycle:false,showElec:true,hl:[],run:true,sucOpen:true,disOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,laser:false,exT:0});look();}ui();}
+function tab(t){const was=S.tab;S.tab=t;if(was==='maintain'&&t!=='maintain'){S.cut=true;S.slow=false;}document.body.classList.toggle('mt',t==='maintain');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));if(t==='maintain')goStep(S.step<0?0:S.step);else if(S.lift||S.bolts||S.locked||S.drain||!S.power||!S.gas||S.cycle||S.hl.length||!S.run||S.guard||S.spacer||S.filled<1||S.exT){Object.assign(S,{lift:0,bolts:0,locked:false,drain:false,power:true,gas:true,cycle:false,showElec:true,hl:[],run:true,sucOpen:true,disOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,laser:false,exT:0});look();}ui();}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-$('#b-open').onclick=()=>{if(!S.power||S.locked){toast('Motor power is isolated.');return;}if(!S.sucOpen||!S.disOpen||S.filled<.9){toast('Open the suction and discharge valves and pressurise first.');return;}S.run=true;};$('#b-stop').onclick=()=>{S.run=false;};$('#b-close').onclick=()=>{S.cav=!S.cav;readouts();};$('#b-ball').onclick=()=>{S.sel=null;if(S.tab!=='operate')tab('operate');fly('ballv');};
+$('#b-open').onclick=()=>{if(!S.power||S.locked){toast('Motor power is isolated.');return;}if(!S.sucOpen||!S.disOpen||S.filled<.9){toast('Open the suction and discharge valves and pressurise first.');return;}S.run=true;};$('#b-stop').onclick=()=>{S.run=false;};$('#b-close').onclick=()=>{S.cav=!S.cav;readouts();};$('#b-ball').onclick=()=>{S.sel=null;if(S.tab!=='operate')tab('operate');S.cut=true;S.slow=true;if(S.xray){S.xray=false;look();}ui();fly('ballv');};
 $('#hw').oninput=e=>{S.dv=e.target.value/100;};
-const tg={'c-cut':'cut','c-gas':'showGas','c-elec':'showElec','c-lab':'labels','c-pwr':'power','c-site':'site','c-xray':'xray'};const XR=new Set(['frame','guideL','guideR','dpieceL','dpieceR','cylL','cylR','sbottleL','sbottleR','dbottleL','dbottleR','suction','discharge','motor','valvesL','valvesR']);
+const tg={'c-cut':'cut','c-gas':'showGas','c-elec':'showElec','c-lab':'labels','c-pwr':'power','c-site':'site','c-xray':'xray','c-slow':'slow'};const XR=new Set(['frame','guideL','guideR','dpieceL','dpieceR','cylL','cylR','sbottleL','sbottleR','dbottleL','dbottleR','suction','discharge','motor','vvcpL','vvcpR']);
 for(const id in tg)$('#'+id).onchange=e=>{S[tg[id]]=e.target.checked;if(id==='c-xray'){if(S.xray)S.cut=false;look();}if(id==='c-cut'&&S.cut&&S.xray){S.xray=false;look();}if(id==='c-pwr'&&!S.power){S.running=false;S.cycle=false;}ui();};
 $('#ex').oninput=e=>{S.exT=e.target.value/100;ui();};
 function toggleExplode(){S.exT=S.exT>.5?0:1;fly(S.exT?'exploded':'home');ui();}
@@ -774,7 +858,7 @@ $('#plist').innerHTML=parts.map((p,i)=>`<button data-i="${i}">${p.name}</button>
 $('#plist').onclick=e=>{const b=e.target.closest('button');if(b)select(parts[+b.dataset.i]);};
 function card(){const p=S.sel,c=$('#card');if(!p){c.innerHTML='<p class="empty">Tap any part in the 3D view, or a name above, to see what it does and how it is maintained.</p>';return;}const[w,m,mt,f]=p.info;c.innerHTML=`<h3>${p.name}</h3><p class="note">${w}</p><p class="sn">Typical material: ${m}</p><h4>Maintenance checks</h4><ul>${mt.map(x=>`<li>${x}</li>`).join('')}</ul><h4>What goes wrong</h4><ul>${f.map(x=>`<li>${x}</li>`).join('')}</ul><div class="row2"><button id="focus">Focus camera</button><button id="clr">Clear</button></div>`;
  $('#focus').onclick=()=>{const v=p.lab.getWorldPosition(new V());world.worldToLocal(v);fly(null,[v.x,v.y,v.z]);};$('#clr').onclick=()=>{S.iso=false;select(null);};}
-const DEF={power:true,locked:false,gas:true,drain:false,lift:0,bolts:0,cycle:false,cut:true,elec:true,open:1,run:false,sucOpen:true,disOpen:true,filled:1,oil:1,guard:0,spacer:0};
+const DEF={power:true,locked:false,gas:true,drain:false,lift:0,bolts:0,cycle:false,cut:false,slow:false,xray:false,elec:true,open:1,run:false,sucOpen:true,disOpen:true,filled:1,oil:1,guard:0,spacer:0};
 function goStep(i){S.step=Math.max(0,Math.min(STEPS.length-1,i));const st=STEPS[S.step],x={...DEF,...st.init};
  Object.assign(S,{power:x.power,locked:x.locked,gas:x.gas,drain:x.drain,lift:x.lift,bolts:x.bolts,cycle:x.cycle,cut:x.cut,showElec:x.elec,opening:x.open,target:x.open,running:false,exT:0,explode:0,run:x.run,rpm:x.run?990:0,sucOpen:x.sucOpen,disOpen:x.disOpen,filled:x.filled,oil:x.oil,oilDrain:false,guard:x.guard,spacer:x.spacer,guardE:x.guard,spacerE:x.spacer,laser:false,cav:!!x.cav,dv:1});
  stepT=0;M={};setScript(A,st.A);setScript(B,st.B);
@@ -790,7 +874,8 @@ $('#next').onclick=()=>{if(S.step===STEPS.length-1){toast('Procedure complete. V
 $('#st-p').onclick=e=>{const b=e.target.closest('button');if(b)select(byId[b.dataset.id]);};
 function readouts(){const st=S.locked?'Locked out':S.rpm>980?(S.cav?'Running · valve fault':'Running'):S.rpm>20?(S.run?'Starting…':'Slowing…'):'Stopped';
  $('#r-pos').textContent=st;$('#r-pos').style.color=S.cav&&S.rpm>300?'var(--bad)':S.rpm>980?'var(--ok)':'';$('#r-flow').textContent=(S.q*25).toFixed(1)+' MMSCFD';$('#r-up').textContent=S.ps.toFixed(1)+' bar';$('#r-dn').textContent=S.pd.toFixed(1)+' bar';$('#r-act').textContent=Math.round(S.rpm)+' rpm';$('#r-pwr').textContent=Math.round(S.tdis||40)+' °C';$('#r-pwr').style.color=S.tdis>140?'var(--bad)':'';
- $('#hw').value=Math.round(S.dv*100);$('#hwv').textContent=Math.round(S.dv*100)+'%';$('#b-close').setAttribute('aria-pressed',S.cav);}
+ $('#hw').value=Math.round(S.dv*100);$('#hwv').textContent=Math.round(S.dv*100)+'%';$('#b-close').setAttribute('aria-pressed',S.cav);
+ {const PC={Suction:'#4aa8ff',Compression:'#f2b705',Discharge:'#ff6a2a',Expansion:'#9fb3c0'};for(const[id,ph]of[['#r-he',S.phHE],['#r-ce',S.phCE]]){$(id).textContent=ph||'-';$(id).style.color=PC[ph]||'';}}}
 function ui(){for(const id in tg)$('#'+id).checked=!!S[tg[id]];setScene(S.site);
  $('#ex').value=Math.round(S.exT*100);$('#exv').textContent=Math.round(S.exT*100)+'%';$('#b-ex').textContent=S.exT>.5?'Assemble':'Explode';
  $('#b-iso').setAttribute('aria-pressed',S.iso&&!!S.sel);
