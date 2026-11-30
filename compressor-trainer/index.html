@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gas compressor trainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -311,6 +311,7 @@ const MAT={
  panel:{color:0xc9ccc8,metalness:.25,roughness:.6},
  glass:{color:0xd8f0ff,metalness:0,roughness:.05,transparent:true,opacity:.2},
  concrete:{color:0xb8b3aa,roughness:.95,metalness:0,bumpMap:T.cast,bumpScale:3},
+ liner:{color:0xd9cfb4,metalness:0,roughness:.7},forged:{color:0x5d666d,metalness:.75,roughness:.45},
  water:{color:0x2f8fd0,metalness:0,roughness:.15,transparent:true,opacity:.6},oil:{color:0xc98a1a,metalness:0,roughness:.2,transparent:true,opacity:.7},peek:{color:0xc9a46a,metalness:.1,roughness:.45},spring:{color:0x8a9399,metalness:.9,roughness:.3},
  green:{color:0x2fbf62,roughness:.4},red:{color:0xe0412f,roughness:.4},yellow:{color:0xf2b705,roughness:.4},black:{color:0x151719,roughness:.5}
 };
@@ -339,7 +340,8 @@ const rbox=(x,y,z,r)=>new RoundedBoxGeometry(x,y,z,4,r);
 function rrect(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s;}
 const parts=[],byId={},pickables=[];
 function part(id,name,short,ex,anchor,info){const g=new THREE.Group();world.add(g);const p={id,name,short,g,ex:new V(...ex),info:INFO[info||id],mats:[],moves:false};const d=document.createElement('div');d.className='lab';d.textContent=short;d.addEventListener('click',()=>select(p));p.labEl=d;p.lab=new CSS2DObject(d);p.lab.position.set(...anchor);g.add(p.lab);parts.push(p);byId[id]=p;return p;}
-function add(p,geo,k,pos=[0,0,0],rot=null,clip=false,parent=null){const ms=Array.isArray(k)?k.map(q=>mat(q,clip)):typeof k==='string'?mat(k,clip):k;const m=new THREE.Mesh(geo,ms);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=m.receiveShadow=true;m.userData.part=p;(parent||p.g).add(m);for(const q of [].concat(ms)){if(q.userData.op===undefined)q.userData.op=q.opacity;if(q.userData.tr===undefined)q.userData.tr=q.transparent;}p.mats.push(...[].concat(ms));pickables.push(m);return m;}
+function add(p,geo,k,pos=[0,0,0],rot=null,clip=false,parent=null){const ms=Array.isArray(k)?k.map(q=>mat(q,clip)):typeof k==='string'?mat(k,clip):k;const m=new THREE.Mesh(geo,ms);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=m.receiveShadow=true;m.userData.part=p;(parent||p.g).add(m);for(const q of [].concat(ms)){if(q.userData.op===undefined)q.userData.op=q.opacity;if(q.userData.tr===undefined)q.userData.tr=q.transparent;}p.mats.push(...[].concat(ms));pickables.push(m);if(clip)p.hasClip=true;if(k==='nut'||k==='stud')FAST.push(m);return m;}
+const FAST=[],_fw=new THREE.Vector3();
 const BI=['body','interior'];
 function nut(p,pos,rotZ,r=.042,h=.042){return add(p,rotZ?cylX(r,h,6):cyl(r,h,6),'nut',pos);}
 
@@ -375,7 +377,13 @@ for(const s of[-1,1]){const zt=s<0?.06:-.06,x=s*.3,o0=CY-.2,o1=CY+.2,z0=zt-.17,z
  add(frame,box(.05,o0+1.1,.95),'act',[x,(o0-1.1)/2,-.025],null,true);add(frame,box(.05,FT-o1,.95),'act',[x,(FT+o1)/2,-.025],null,true);
  add(frame,box(.05,o1-o0,z0+.5),'act',[x,CY,(z0-.5)/2],null,true);add(frame,box(.05,o1-o0,.45-z1),'act',[x,CY,(.45+z1)/2],null,true);}
 for(const z of[-.5,.45])add(frame,lathe([[.068,-.05],[.13,-.05],[.13,.05],[.068,.05],[.068,-.05]],{seg:40}).rotateX(Math.PI/2),['steel','seat'],[0,CY,z],null,true);
-add(frame,box(.54,.2,.88),'oil',[0,-.95,-.03],null,true);
+add(frame,box(.54,.2,.88),'oil',[0,-.95,-.03],null,true);add(frame,box(.54,.004,.88),new THREE.MeshStandardMaterial({color:0x7a4a08,metalness:.2,roughness:.08,transparent:true,opacity:.85}),[0,-.848,-.03],null,true);
+add(frame,box(.54,1.22,.01),'liner',[0,-.44,-.47],null,true);add(frame,box(.54,.01,.9),'liner',[0,-1.045,-.03],null,true);add(frame,box(.6,.01,.95),'liner',[0,.198,-.025],null,true);
+for(const s of[-1,1]){const zt=s<0?.06:-.06,x=s*.27,o0=CY-.2,o1=CY+.2,z0=zt-.17,z1=zt+.17;
+ add(frame,box(.01,o0+1.05,.9),'liner',[x,(o0-1.05)/2,-.03],null,true);add(frame,box(.01,FT-o1-.01,.9),'liner',[x,(FT+o1)/2,-.03],null,true);
+ add(frame,box(.01,o1-o0,z0+.47),'liner',[x,CY,(z0-.47)/2],null,true);add(frame,box(.01,o1-o0,.42-z1),'liner',[x,CY,(.42+z1)/2],null,true);}
+pipeSeg(frame,[.12,-1.03,-.2],[.12,-.6,-.44],.022,.016,false);add(frame,cyl(.05,.05,20),'steel',[.12,-1.0,-.2]);
+add(frame,cylZ(.07,.08,24),'act',[.12,-.6,-.43]);add(frame,cylZ(.035,.06,6),'nut',[.12,-.6,-.37]);
 add(frame,cyl(.035,.12,16),'steel',[.16,FT+.1,-.3]);add(frame,new THREE.SphereGeometry(.05,16,10),'steel',[.16,FT+.18,-.3]);
 /* lube oil filter and pressure gauge, on a stand in front of the frame */
 const lube=part('lube','Lube oil filter and pressure gauge','Lube oil',[-.3,0,.8],[-.72,-.32,.55]);
@@ -385,8 +393,12 @@ pipeSeg(lube,[-.3,-.96,.25],[-.72,-.96,.56],.022,.015,false);pipeSeg(lube,[-.72,
 /* crankshaft: opposed crankpins, centre web shared, outer webs carry counterweights */
 const crank=part('crank','Crankshaft and main bearings','Crankshaft',[0,.1,1.6],[.05,.15,.3]);const crS=new THREE.Group();crS.position.set(0,CY,0);crank.g.add(crS);
 add(crank,cylZ(.065,.42,24),'machined',[0,0,.33],null,false,crS);add(crank,cylZ(.065,.7,24),'machined',[0,0,-.47],null,false,crS);
-add(crank,box(.46,.13,.025),'steel',[0,0,0],null,false,crS);
-for(const[z,ph]of[[-.06,0],[.06,Math.PI]]){const w=add(crank,box(.38,.17,.025),'steel',[0,0,z*2],null,false,crS);w.geometry.translate(.04,0,0);w.rotation.z=ph;
+const webOuter=(()=>{const s=new THREE.Shape();s.moveTo(CR,.075);s.absarc(CR,0,.075,Math.PI/2,-Math.PI/2,true);s.lineTo(0,-.1);s.lineTo(-.115,-.163);s.absarc(0,0,.2,-2.18,2.18,true);s.lineTo(0,.1);s.lineTo(CR,.075);
+ return new THREE.ExtrudeGeometry(s,{depth:.04,bevelEnabled:true,bevelThickness:.005,bevelSize:.005,bevelSegments:2,curveSegments:24}).translate(0,0,-.02);})();
+const webMid=(()=>{const s=new THREE.Shape();s.moveTo(-CR,.08);s.absarc(-CR,0,.08,Math.PI/2,3*Math.PI/2,false);s.lineTo(CR,-.08);s.absarc(CR,0,.08,-Math.PI/2,Math.PI/2,false);s.lineTo(-CR,.08);
+ return new THREE.ExtrudeGeometry(s,{depth:.03,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,curveSegments:24}).translate(0,0,-.015);})();
+add(crank,webMid,'forged',[0,0,0],null,false,crS);
+for(const[z,ph]of[[-.06,0],[.06,Math.PI]]){const w=add(crank,webOuter,'forged',[0,0,z*2+Math.sign(z)*.01],null,false,crS);w.rotation.z=ph;
  add(crank,cylZ(.045,.12,20),'machined',[CR*Math.cos(ph),CR*Math.sin(ph),z],null,false,crS);}
 const flyP=part('flywheel','Flywheel and coupling','Flywheel',[0,0,0],[.5,.45,-.65]);const flS=new THREE.Group();flS.position.set(0,CY,-.7);flyP.g.add(flS);
 add(flyP,lathe([[.08,-.06],[.48,-.06],[.48,.06],[.08,.06],[.08,-.06]],{seg:64}).rotateX(Math.PI/2),'steel',[0,0,0],null,false,flS);
@@ -412,7 +424,7 @@ for(const s of[-1,1]){const nm=s<0?'L':'R',zt=s<0?.06:-.06,lab=s<0?'(left)':'(ri
  for(const[yy,zz]of[[.17,.17],[.17,-.17],[-.17,.17],[-.17,-.17]])add(dp,cylX(.025,.26,8),'body',[s*1.13,CY+yy,zt+zz],null,true);
  add(dp,toX(ring(.032,.09,0,.05,32),s,1.0).translate(0,CY,zt),'black',[0,0,0],null,true);
  for(let i=0;i<5;i++)add(dp,toX(ring(.031,.09,0,.024,32),s,1.14+i*.025).translate(0,CY,zt),i%2?'steel':'black',[0,0,0],null,true);
- add(dp,cyl(.012,.4,8),'ss',[s*1.2,CY+.3,zt-.1]);add(dp,cyl(.025,.06,10),'steel',[s*1.08,CY-.24,zt]);
+ add(dp,cyl(.012,.4,8),'ss',[s*1.2,CY+.3,zt-.1]);FAST.push(add(dp,cyl(.025,.06,10),'steel',[s*1.08,CY-.24,zt]));
  const cy=part('cyl'+nm,`Compressor cylinder ${lab}`,'Cylinder',[s*.9,0,0],[s*1.66,.5,.3],'cyl');
  const yp=[PX.CE-1.32,PX.HE-1.32];
  add(cy,toX(lathe([[.22,0],[.34,0],[.34,.68],[.22,.68],[.22,0]],{seg:64,step:.02,skip:(x,y,z)=>Math.abs(z)<.085&&yp.some(q=>Math.abs(y-q)<.085)}),s,1.32).translate(0,CY,zt),['body','bore'],[0,0,0],null,true);
@@ -453,7 +465,9 @@ for(const s of[-1,1]){const nm=s<0?'L':'R',zt=s<0?.06:-.06,lab=s<0?'(left)':'(ri
  add(xh,cylX(.124,.18,32),'steel',[0,0,0],null,false,xhG);for(const y of[-1,1])add(xh,box(.18,.012,.12),'seat',[0,y*.12,0],null,false,xhG);
  add(xh,cylZ(.04,.24,16),'machined',[0,0,0],null,false,xhG);add(xh,cylX(.05,.04,6),'nut',[s*.11,0,0],null,false,xhG);
  const cr=part('rod'+nm,`Connecting rod ${lab}`,'Con rod',[s*.15,0,1.4],[s*.3,.32,0],'rod');const crG=new THREE.Group();cr.g.add(crG);
- add(cr,box(ROD-.12,.07,.045),'steel',[0,0,0],null,false,crG);add(cr,cylZ(.08,.05,24),'steel',[-ROD/2,0,0],null,false,crG);add(cr,cylZ(.056,.05,20),'steel',[ROD/2,0,0],null,false,crG);
+ add(cr,box(ROD-.14,.06,.014),'steel',[0,0,0],null,false,crG);for(const y of[-1,1])add(cr,box(ROD-.14,.014,.044),'steel',[0,y*.035,0],null,false,crG);
+ for(const[x,R0,R1]of[[-ROD/2,.047,.085],[ROD/2,.042,.062]]){add(cr,lathe([[R0+.008,-.025],[R1,-.025],[R1,.025],[R0+.008,.025],[R0+.008,-.025]],{seg:32}).rotateX(Math.PI/2),'steel',[x,0,0],null,false,crG);add(cr,ring(R0,R0+.008,-.026,.026,32).rotateX(Math.PI/2),'seat',[x,0,0],null,false,crG);}
+ for(const y of[-1,1]){add(cr,cylX(.012,.05,8),'nut',[-ROD/2-.06,y*.065,0],null,false,crG);}
  /* gas in each end of the cylinder (colour = pressure) */
  for(const end of['HE','CE']){const m=chMat();const g=new THREE.Group();world.add(g);const me=new THREE.Mesh(chGeo,m);me.renderOrder=2;g.add(me);let pk=null;if(end==='HE'){pk=new THREE.Mesh(pkGeo,m);pk.renderOrder=2;g.add(pk);}
   const cp=new THREE.Mesh(capGeo,m);cp.renderOrder=2;g.add(cp);CH.push({s,end,zt,P:30,V:.2,ph:'',m,g,me,pk,cp});}
@@ -928,6 +942,7 @@ renderer.setAnimationLoop(now=>{const dt=Math.min(.05,(now-last)/1000);last=now;
  for(const p of parts){p.g.position.copy(p.ex).multiplyScalar(S.explode);if(p.anim)p.anim(p);if(UPP.has(p.id))p.g.position.add(LV);if(p.id==='bBolts')p.g.position.add(BV);}
  breaker.rotation.z+=((S.power?0:.9)-breaker.rotation.z)*Math.min(1,dt*6);lockG.visible=S.locked;{const gw=(m,on,c)=>{m.material.emissive.setHex(on?c:0);m.material.emissiveIntensity=on?1.8:0;};const op=S.rpm>50,clo=S.power&&S.rpm<=50;gw(mccG,S.power,0x2fbf62);gw(mccR,!S.power,0xe0412f);gw(lcsG,op,0x2fbf62);gw(lcsR,clo,0xe0412f);}drainH.rotation.y+=((S.drain?Math.PI/2:0)-drainH.rotation.y)*Math.min(1,dt*3);
  cutC+=((S.cut?0:2.2)-cutC)*Math.min(1,dt*4);basePlane.set(tmp.set(0,0,-1),cutC+LV.z);world.updateMatrixWorld();clipPlane.copy(basePlane).applyMatrix4(world.matrixWorld);
+ {const zc=cutC+LV.z;for(const m of FAST){if(!m.userData.part.hasClip)continue;m.getWorldPosition(_fw);world.worldToLocal(_fw);m.visible=_fw.z<=zc+.004;}}
  gasLevel+=((S.gas&&S.exT<.05?1:0)-gasLevel)*Math.min(1,dt*1.5);
  const vs=VALVE.state(),f=vs.f,k=vs.k;flow=f;
  gas.visible=false;gm.opacity=.9*gasLevel;
