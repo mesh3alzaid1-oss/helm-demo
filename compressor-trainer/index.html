@@ -61,6 +61,7 @@ input[type=range]{width:100%;accent-color:var(--gas);height:32px}
 .chips button{min-height:36px;padding:0 10px;font-size:14px;font-weight:500}
 .chips button.on{border-color:var(--elec);color:var(--elec)}
 .chips button.hl{border-color:var(--gas);color:var(--gas)}
+.scen{margin:6px 0 4px}.scen button.cur{border-color:var(--ok);color:var(--ok);background:rgba(47,191,98,.14);font-weight:700}
 .tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
 .tg label{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font-size:15px;cursor:pointer}
 .tg input{width:18px;height:18px;accent-color:var(--elec)}
@@ -131,7 +132,8 @@ p{margin:6px 0}
     <div><span>Right cyl · head end</span><b id="r-he">-</b></div>
     <div><span>Right cyl · crank end</span><b id="r-ce">-</b></div>
    </div>
-   <div class="row3"><button id="b-open" class="g">Start</button><button id="b-stop" class="r">Stop</button><button id="b-close" aria-pressed="false">Leaking valve</button></div>
+   <div class="row2"><button id="b-open" class="g">Start</button><button id="b-stop" class="r">Stop</button></div>
+   <div class="sn" style="margin-top:8px">Faults</div><div class="row3" style="margin-top:4px"><button id="b-close" aria-pressed="false">Leaking valve</button><button id="b-pk" aria-pressed="false">Packing leak</button><button id="b-of" aria-pressed="false">Oil filter</button></div>
    <button id="b-ball" style="width:100%;margin-top:8px">Look inside a cylinder</button>
    <label class="sl" for="hw">Capacity (unloader) <b id="hwv">100%</b></label>
    <input type="range" id="hw" min="50" max="100" value="100">
@@ -160,6 +162,7 @@ p{margin:6px 0}
    <div id="card"></div>
   </section>
   <section id="t-maintain">
+   <div class="sn">Choose a maintenance job</div><div id="scen" class="chips scen"></div><p id="scen-why" class="note"></p>
    <div class="sn" id="sn"></div>
    <div class="prog"><i id="pbar"></i></div>
    <h2 id="st-t"></h2>
@@ -221,7 +224,7 @@ const FB=[4.93,-.05,2.33],CB=[-.45,.2,-.72],FL=[3.4,.55,1.4],CL=[.75,.25,.65];
 let M={};const STAR=[];
 const HV={fo:[1.9,-.52,.15],cd:[-.45,.1,1.0]},SUCV={ht:[-2.85,-.75,.32],fo:[-3,-.75,.25],cd:[.55,.4,.95]},DISV={ht:[4.15,-.95,.32],fo:[4,-.95,.25],cd:[-.5,.45,.95]},BDV={ht:[2.6,-.36,-1.58],fo:[2.6,-.5,-1.65],cd:[.75,.35,.85]};
 const tnote=()=>`Discharge valve covers: 121, 123, 122 °C and ${Math.round(S.tdis)} °C${S.tdis>140?' (right head end is HOT: leaking valve)':''}`;
-const STEPS=[
+const STEPS_A=[
  {t:'Permit and preparation',d:'The crew holds a toolbox talk, reviews the job safety analysis, the compressor manual and the spare valve. The permit is signed and the area barricaded.',s:'',hl:[],v:'permit',init:{cut:false,run:true,cav:true},
   A:[W(.7,2.3),D('talk','Reviewing the job safety analysis',{fo:[1.2,.35,2.3],cd:[.4,.15,2.4],m:'nod',fp:[1.7,2.3]})],
   B:[W(1.7,2.3),D('clip','Issuing the permit to work',{m:'write',tool:['clipboard'],fp:[.7,2.3]})]},
@@ -255,6 +258,58 @@ const STEPS=[
   A:[W(3.4,2.05),D('reachMid','Starting the compressor at the LCS',{ht:[3.32,.6,1.44],fo:FL,cd:CL,note:()=>S.rpm>980?'Running at 990 rpm':S.rpm>20?`Starting: ${Math.round(S.rpm)} rpm`:'START pressed',m:'press',fp:[3.4,1.2],d:10,at:[1.5,()=>{S.run=true;}]}),W(2.45,.62),D('crouch','Re-checking valve cover temperatures',{...HV,ht:[1.9,-.6,.1],note:()=>`All discharge covers ${Math.round(S.tdis)}±2 °C: even, fault cleared`,tool:['detector'],m:'sweep',fp:[1.9,-.06],d:12}),D('reachMid','Job complete',{cam:'wide',m:'nod',fp:[1.6,2.3]})],
   B:[W(1.6,2.3),D('clip','Logging start-up readings, closing the permit',{tool:['clipboard'],m:'write',fp:[0,0]})]}
 ];
+const RS=(st,o)=>({...st,...o,init:{...st.init,...(o.init||{})}});
+const PK={fo:[1.2,-.1,.12],cd:[-.35,.35,.9]},PMAT={fo:[2.2,-1.04,.95],cd:[.45,.55,.8]},FLT={fo:[-.72,-.86,.66],cd:[.5,.3,.9]};
+const OFF={power:false,locked:true,sucOpen:false,disOpen:false,drain:true,filled:0};
+const STARTLCS=D('reachMid','Starting the compressor at the LCS',{ht:[3.32,.6,1.44],fo:FL,cd:CL,note:()=>S.rpm>980?'Running at 990 rpm':S.rpm>20?`Starting: ${Math.round(S.rpm)} rpm`:'START pressed',m:'press',fp:[3.4,1.2],d:10,at:[1.5,()=>{S.run=true;}]});
+const UNLOCK=D('reachMid','Removing lock and tag, closing the breaker',{ht:[4.9,-.06,2.37],fo:FB,cd:CB,note:()=>S.power?'Breaker ON: green lamp':'Removing lock and tag',tool:['padlock'],fp:[5.4,2.65],d:10,at:[3,()=>{S.locked=false;}]});
+const PWRFX=t=>{if(!S.locked&&M.pw==null)M.pw=t;if(M.pw!=null&&t-M.pw>3)S.power=true;};
+const STEPS_B=[
+ {t:'Permit: gas at the packing vent',d:'The gas detector on the packing vent line alarms and the right distance piece is hot. The crew holds a toolbox talk and the permit is signed to replace the piston rod packing.',s:'',hl:[],v:'permit',init:{cut:false,run:true,pack:true},
+  A:[W(.7,2.3),D('talk','Reviewing the packing vent alarm',{fo:[1.2,.35,2.3],cd:[.4,.15,2.4],m:'nod',fp:[1.7,2.3]})],
+  B:[W(1.7,2.3),D('clip','Issuing the permit to work',{m:'write',tool:['clipboard'],fp:[.7,2.3]})]},
+ {t:'Running checks: confirm the packing leak',d:'With the compressor running, the standby gas-tests at the packing vent: gas is escaping past the rod. The technician measures the packing case with an infrared thermometer: about 95 °C, far hotter than the left side. Worn packing rings let gas leak along the rod, and the rubbing heats the case.',s:'Do not put hands near the moving piston rod.',hl:['dpieceR','pistonR'],v:'run',init:{run:true,pack:true},
+  A:[W(1.62,.78),D('reachMid','Measuring the packing case temperature',{...PK,ht:[1.22,-.05,.16],tool:['detector'],note:()=>S.pack?'Right packing case 95 °C · left 58 °C: right packing worn':'Packing case temperatures even',m:'sweep',fp:[1.2,-.06],d:12})],
+  B:[W(1.7,1.5),D('detector','Gas test at the packing vent: gas detected',{tool:['detector'],m:'sweep',fp:[1.2,-.16]})]},
+ RS(STEPS_A[2],{init:{cav:false,pack:true},hl:['lcs','mcc','motor']}),
+ RS(STEPS_A[3],{init:{cav:false,pack:true}}),
+ {t:'Remove the packing case',d:'With the compressor depressurised, the technician removes the packing case nuts and draws the case out along the rod into the distance piece, then carries it to the mat and takes it apart.',s:'Prove zero pressure on both gauges before loosening the packing case: it holds back full cylinder pressure.',hl:['dpieceR'],v:'run',init:{...OFF,pack:true},
+  A:[W(1.62,.78),D('reachMid','Removing the packing case nuts',{...PK,ht:[1.24,-.05,.14],tool:['impact'],note:()=>S.pk?'Packing case out and on the mat':'Removing the packing case nuts',m:'impact',fp:[1.2,-.06],d:10,at:[6,()=>{S.pk=1;}]}),W(2.4,1.55),D('crouch','Inspecting the rings and the rod',{...PMAT,tool:['flashlight'],note:'Rings worn thin, springs weak · rod surface smooth, no scoring',m:'look',fp:[2.2,.95],d:12})],
+  B:[W(3.4,1.0),D('clip','Recording ring wear',{tool:['clipboard'],m:'write',fp:[2.2,.95]})]},
+ {t:'Fit new packing rings',d:'New ring sets go into the cups in the correct order and the right way round, with new springs. The case is refitted over the rod and its nuts torqued evenly.',s:'Ring sets are directional: a ring fitted backwards will leak straight away.',hl:['dpieceR'],v:'run',init:{...OFF,pack:true,pk:1},
+  A:[W(2.4,1.55),D('crouch','Assembling new ring sets in order',{...PMAT,note:'New rings and springs fitted in order, the right way round',m:'turn',fp:[2.2,.95],d:10}),W(1.62,.78),D('reachMid','Refitting the case and torquing the nuts',{...PK,ht:[1.24,-.05,.14],tool:['torque'],note:()=>S.pk?'Refitting the case':'Packing case nuts torqued evenly',m:'torque',fp:[1.2,-.06],d:10,at:[2,()=>{S.pk=0;S.pack=false;}]})],
+  B:[W(3.4,1.0),D('clip','Recording the new ring serial numbers',{tool:['clipboard'],m:'write',fp:[1.2,0]})]},
+ RS(STEPS_A[8],{d:'The blowdown is closed and the compressor slowly pressurised from the suction side. The standby leak-tests the packing case. The discharge valve is opened, the lock removed and the breaker closed.',s:'Pressurise slowly and leak-test the packing case before starting.',hl:['blowdown','sucValve','disValve','dpieceR'],
+  B:[W(1.7,1.5),D('detector','Leak test at the packing case: 0% LEL',{tool:['detector'],m:'sweep',fp:[1.2,0]})]}),
+ {t:'Start up and confirm',d:'The compressor is started. The packing vent detector stays clear and the packing case settles at a normal temperature as the new rings bed in. The permit is closed.',s:'New packing runs warm for the first hours: check its temperature again on the next round.',hl:['dpieceR'],v:'run',init:{},
+  A:[W(3.4,2.05),STARTLCS,W(1.62,.78),D('reachMid','Checking the packing case temperature',{...PK,ht:[1.22,-.05,.16],tool:['detector'],note:'Packing case 62 °C, even with the left side',m:'sweep',fp:[1.2,-.06],d:12})],
+  B:[W(1.7,1.5),D('detector','Packing vent: 0% LEL',{tool:['detector'],m:'sweep',fp:[1.2,-.16]})]}
+];
+const STEPS_C=[
+ {t:'Permit: low lube oil pressure',d:'The control room reports a LOW LUBE OIL PRESSURE alarm. The crew holds a toolbox talk and the permit is signed to change the lube oil filter.',s:'',hl:[],v:'permit',init:{cut:false,run:true,oilf:true},
+  A:[W(.7,2.3),D('talk','Reviewing the oil pressure alarm',{fo:[1.2,.35,2.3],cd:[.4,.15,2.4],m:'nod',fp:[1.7,2.3]})],
+  B:[W(1.7,2.3),D('clip','Issuing the permit to work',{m:'write',tool:['clipboard'],fp:[.7,2.3]})]},
+ {t:'Running checks: blocked filter',d:'The lube oil gauge reads about 1.6 bar instead of 3.6 bar. The filter differential gauge is in the red: the element is blocked with dirt, so less oil reaches the bearings. If pressure falls further the compressor trips, and bearings can be damaged.',s:'Low oil pressure damages bearings quickly. Do not ignore the alarm.',hl:['lube','frame'],v:'run',init:{run:true,oilf:true,cut:true},
+  A:[W(-1.05,1.15),D('reachLow','Reading the lube oil pressure',{ht:[-.72,-.5,.6],fo:[-.72,-.5,.58],cd:[.55,.3,.9],note:()=>`Lube oil ${S.oilp.toFixed(1)} bar: LOW (normal 3.6)`,tool:['flashlight'],m:'look',fp:[-.72,.5],d:10}),D('crouch','Checking the filter differential pressure',{...FLT,ht:[-.72,-.8,.64],note:'Filter differential in the red: element blocked',tool:['flashlight'],m:'look',fp:[-.72,.5],d:10})],
+  B:[W(-1.6,1.7),D('clip','Logging: low oil pressure, filter blocked',{tool:['clipboard'],m:'write',fp:[-.72,.5]})]},
+ RS(STEPS_A[2],{init:{cav:false,oilf:true},hl:['lcs','mcc','motor']}),
+ {t:'Drain and remove the filter',d:'The compressor stays pressurised but stopped and locked out; only the lube oil system is opened. The technician drains the filter bowl into a tray, then unscrews the bowl and pulls out the blocked element.',s:'Oil is slippery and may be hot. Use a drip tray and have the spill kit ready.',hl:['lube'],v:'run',init:{power:false,locked:true,oilf:true,tray:true},
+  A:[W(-1.05,1.15),D('crouch','Draining the filter bowl into the tray',{...FLT,ht:[-.72,-1.0,.64],note:'Draining the bowl',m:'turn',fp:[-.72,.5],d:10}),D('crouch','Removing the bowl and element',{...FLT,ht:[-.72,-.95,.64],note:()=>S.flt?'Element out: caked with sludge and fine metal':'Unscrewing the bowl',m:'turn',fp:[-.72,.5],d:12,at:[4,()=>{S.flt=1;}]})],
+  B:[W(-1.6,1.7),D('clip','Spill kit ready, logging the element condition',{tool:['clipboard'],m:'write',fp:[-.72,.5]})]},
+ {t:'Fit a new element and top up',d:'A new element and O-ring go in and the bowl is screwed back hand-tight plus the specified turn. The crankcase is topped up to the mark with the correct oil grade. Fine metal in the old element is reported for oil analysis.',s:'Use only the oil grade on the compressor nameplate. Send the old element and an oil sample to the lab.',hl:['lube','frame'],v:'run',init:{power:false,locked:true,oilf:true,tray:true,flt:1},
+  A:[W(-1.05,1.15),D('crouch','Fitting the new element and bowl',{...FLT,ht:[-.72,-.95,.64],note:()=>S.flt?'Fitting the new element':'New element and O-ring fitted',m:'turn',fp:[-.72,.5],d:10,at:[4,()=>{S.flt=0;S.oilf=false;}]}),W(.45,.85),D('reachMid','Topping up the crankcase oil',{fo:[.16,.3,-.3],cd:[.5,.5,.9],ht:[.2,.3,-.1],note:'Crankcase level at the mark',m:'turn',fp:[.16,-.3],d:10})],
+  B:[W(-1.6,1.7),D('clip','Sending the oil sample to the lab',{tool:['clipboard'],m:'write',fp:[-.72,.5]})]},
+ {t:'Restore and confirm oil pressure',d:'The lock is removed, the breaker closed and the compressor started. Lube oil pressure comes straight back to 3.6 bar and the filter differential is green. The permit is closed.',s:'Watch oil pressure during the first minute after start-up.',hl:['lube','lcs'],v:'run',init:{power:false,locked:true},
+  A:[W(4.5,2.65),UNLOCK,W(3.4,2.05),STARTLCS,W(-1.05,1.15),D('reachLow','Checking lube oil pressure',{ht:[-.72,-.5,.6],fo:[-.72,-.5,.58],cd:[.55,.3,.9],note:()=>`Lube oil ${S.oilp.toFixed(1)} bar: normal`,m:'look',fp:[-.72,.5],d:10})],
+  B:[W(-1.6,1.7),D('clip','Closing the permit',{tool:['clipboard'],m:'write',fp:[-.72,.5]})],
+  fx:PWRFX}
+];
+
+const SCEN=[
+ {n:'Leaking valve',why:'Capacity has dropped and one discharge valve cover runs hot: find and replace the leaking valve.',steps:STEPS_A},
+ {n:'Rod packing leak',why:'Gas at the packing vent and a hot distance piece: replace the worn piston rod packing.',steps:STEPS_B},
+ {n:'Blocked oil filter',why:'Low lube oil pressure alarm: change the blocked lube oil filter before the bearings suffer.',steps:STEPS_C}];
+let STEPS=SCEN[0].steps;
 const VIEWS={home:[[3.4,2.2,6.4],[0,-.1,0]],exploded:[[4.6,3,8],[0,.4,.3]],ballv:[[1.75,.32,2.05],[1.68,-.1,-.06]],top:[[3,2,4],[0,0,0]],act:[[3,2,4],[0,0,0]],body:[[3,2,4],[0,0,0]],bonnet:[[3,2,4],[0,0,0]],elec:[[5.5,2,7],[2.4,.2,1]],permit:[[3.8,1,6.4],[1,-.4,2]],loto:[[1.6,1.3,6.6],[4.2,-.3,2.4]],run:[[3.0,2.6,5.2],[.9,-.4,.1]],iso:[[3,2.4,6.4],[.3,-.2,-.3]],valve:[[2.5,2.6,3.5],[1.9,-.6,.25]]};
 
 /* ---------- renderer & scene ---------- */
@@ -387,7 +442,7 @@ add(frame,cylZ(.07,.08,24),'act',[.12,-.6,-.43]);add(frame,cylZ(.035,.06,6),'nut
 add(frame,cyl(.035,.12,16),'steel',[.16,FT+.1,-.3]);add(frame,new THREE.SphereGeometry(.05,16,10),'steel',[.16,FT+.18,-.3]);
 /* lube oil filter and pressure gauge, on a stand in front of the frame */
 const lube=part('lube','Lube oil filter and pressure gauge','Lube oil',[-.3,0,.8],[-.72,-.32,.55]);
-add(lube,box(.05,.75,.05),'galv',[-.72,-.72,.44]);add(lube,cyl(.075,.3,28),'act',[-.72,-.88,.56]);add(lube,cyl(.08,.04,28),'actDark',[-.72,-.71,.56]);
+add(lube,box(.05,.75,.05),'galv',[-.72,-.72,.44]);const flG=new THREE.Group();flG.position.set(-.72,-.88,.56);lube.g.add(flG);add(lube,cyl(.075,.3,28),'act',[0,0,0],null,false,flG);add(lube,cyl(.08,.04,28),'actDark',[-.72,-.71,.56]);
 gauge(lube,'oil',[-.72,-.5,.5],10);
 pipeSeg(lube,[-.3,-.96,.25],[-.72,-.96,.56],.022,.015,false);pipeSeg(lube,[-.72,-.69,.56],[-.72,-.56,.48],.015,.01,false);pipeSeg(lube,[-.65,-.71,.56],[-.3,-.3,.3],.015,.01,false);
 /* crankshaft: opposed crankpins, centre web shared, outer webs carry counterweights */
@@ -423,7 +478,7 @@ for(const s of[-1,1]){const nm=s<0?'L':'R',zt=s<0?.06:-.06,lab=s<0?'(left)':'(ri
  const dp=part('dpiece'+nm,`Distance piece and rod packing ${lab}`,'Distance piece',[s*.45,0,.55],[s*1.13,.22,.3],'dpiece');
  for(const[yy,zz]of[[.17,.17],[.17,-.17],[-.17,.17],[-.17,-.17]])add(dp,cylX(.025,.26,8),'body',[s*1.13,CY+yy,zt+zz],null,true);
  add(dp,toX(ring(.032,.09,0,.05,32),s,1.0).translate(0,CY,zt),'black',[0,0,0],null,true);
- for(let i=0;i<5;i++)add(dp,toX(ring(.031,.09,0,.024,32),s,1.14+i*.025).translate(0,CY,zt),i%2?'steel':'black',[0,0,0],null,true);
+ const pkG=new THREE.Group();pkG.position.set(s*1.2,CY,zt);dp.g.add(pkG);const pkM=[];for(let i=0;i<5;i++)pkM.push(add(dp,toX(ring(.031,.09,0,.024,32),s,1.14+i*.025).translate(-s*1.2,0,0),i%2?'steel':'black',[0,0,0],null,true,pkG));
  add(dp,cyl(.012,.4,8),'ss',[s*1.2,CY+.3,zt-.1]);FAST.push(add(dp,cyl(.025,.06,10),'steel',[s*1.08,CY-.24,zt]));
  const cy=part('cyl'+nm,`Compressor cylinder ${lab}`,'Cylinder',[s*.9,0,0],[s*1.66,.5,.3],'cyl');
  const yp=[PX.CE-1.32,PX.HE-1.32];
@@ -479,7 +534,7 @@ for(const s of[-1,1]){const nm=s<0?'L':'R',zt=s<0?.06:-.06,lab=s<0?'(left)':'(ri
  add(db,cylX(.15,.7,36),'body',[s*1.66,DBY,zt+BZ],null,true);for(const e of[-1,1])add(db,new THREE.SphereGeometry(.15,28,14),'body',[s*(1.66+e*.35),DBY,zt+BZ],null,true);
  pipeSeg(db,[s*1.66,DBY-.12,zt+BZ],[s*1.66,DY,zt+BZ],.1,.08);
  for(const x of[1.38,1.94])add(db,box(.06,.43,.2),'galv',[s*x,-.88,zt+BZ],null,false);
- SIDE[s]={pi,piG,xhG,crG,zt,covers,cyl:cy,plG,hw};}
+ SIDE[s]={pi,piG,xhG,crG,zt,covers,cyl:cy,plG,hw,pkG,pkM};}
 /* instruments */
 const ins=part('instr','Instruments (temperature, vibration, rod drop)','Instruments',[0,.4,.4],[1.66,-.62,-.35]);
 for(const s of[-1,1]){const zt=SIDE[s].zt;add(ins,cylZ(.018,.16,8),'ss',[s*1.66+.1*s,DY+.12,zt+BZ+.1]);add(ins,rbox(.07,.07,.07,.01),'ss',[s*1.66+.1*s,DY+.12,zt+BZ+.2]);}
@@ -500,6 +555,8 @@ const DV=smallValve(part('disValve','Discharge isolation valve','Discharge valve
 const BD=smallValve(part('blowdown','Blowdown valve (to flare)','Blowdown',[0,0,0],[2.6,-.2,-1.6]),'y',[2.6,-.5,-1.9]);
 pipeSeg(dis,[2.6,DY,-1.9],[2.6,-.8,-1.9],.08,.06);pipeSeg(dis,[2.6,-.2,-1.9],[2.6,1.6,-1.9],.08,.06);
 /* valve inspection mat and feeler gauge prop */
+const tray=new THREE.Mesh(box(.5,.04,.4),new THREE.MeshStandardMaterial({color:0x30363a,roughness:.6}));tray.position.set(-.72,-1.08,.95);world.add(tray);tray.visible=false;
+const VPN=36,vpU=new Float32Array(VPN).map(()=>Math.random()),vpO=new Float32Array(VPN*2).map(()=>Math.random()-.5),vpP=new Float32Array(VPN*3);const vpG=new THREE.BufferGeometry();vpG.setAttribute('position',new THREE.BufferAttribute(vpP,3));const vpPts=new THREE.Points(vpG,new THREE.PointsMaterial({size:.14,map:T.dot,color:0xffd23a,transparent:true,opacity:.6,depthWrite:false}));vpPts.frustumCulled=false;world.add(vpPts);
 const matG=new THREE.Group();world.add(matG);{const m=new THREE.Mesh(box(.7,.02,.5),new THREE.MeshStandardMaterial({color:0x2a3c48,roughness:.9}));m.position.set(2.4,-1.09,.95);matG.add(m);}
 const feeler=new THREE.Group();world.add(feeler);{const f=new THREE.Mesh(box(.2,.003,.05),mat('steel'));f.position.set(.62,CY+.127,-.06);feeler.add(f);const h=new THREE.Mesh(box(.08,.02,.06),mat('red'));h.position.set(.76,CY+.15,-.06);feeler.add(h);}feeler.visible=false;
 /* gas particles: main lines (inlet to suction bottles, discharge bottles to outlet) and jets through each valve while it is open */
@@ -547,13 +604,17 @@ function pumpTick(dt,now){
  const line=S.sucOpen?1:S.filled;S.ps=30*line*(S.drain?0:1);
  const can=S.sucOpen&&S.disOpen&&S.filled>.9;const cap=S.dv*(S.cav?.78:1);S.q=can?n*cap:0;
  S.pd=S.drain?0:can?30+40*n*(S.dv*.6+.4):S.ps;S.amp=S.rpm<1?0:(S.run&&n<.97?420*(1-n)+80*n:90+120*S.q);
- S.tdis=S.rpm<5?Math.max(40,(S.tdis||120)-dt*2):(S.cav?152:122)*(.5+.5*n);S.oilp=3.6*Math.min(1,n*1.3);
+ S.tdis=S.rpm<5?Math.max(40,(S.tdis||120)-dt*2):(S.cav?152:122)*(.5+.5*n);S.oilp=3.6*Math.min(1,n*1.3)*(S.oilf?.45:1);
  const sm=S.slow?.22:1;S.ang+=n*dt*7*sm;flow=S.q;kinematics();cycle(dt*sm);
  S.guardE+=(S.guard-S.guardE)*Math.min(1,dt*1.5);S.spacerE+=(S.spacer-S.spacerE)*Math.min(1,dt*1.5);
  /* hot leaking valve glows; cover off / valve out animation (right head-end discharge valve, bottom pocket) */
  {const m=HOT.cm.material;const hot=S.cav&&S.rpm>300;m.emissive.setHex(hot?0xff3a10:0);m.emissiveIntensity=hot?.35+.25*Math.sin(now*.006):0;m.userData.keep=hot;}
  {const path=(e,dx,dy,dz,o)=>{const a=cl(e/.3),b=ease(cl((e-.3)/.7));o.set(b*dx,-.13*a+b*(dy+.13),b*dz);};path(S.guardE,.35,-.45,1.01,HOT.cvG.position);const v=S.spacerE;path(v,.68,-.57,1.01,_q2);HOT.vlG.position.set(_q2.x,-.38+_q2.y,_q2.z);}
  feeler.visible=S.laser;
+ {const P=SIDE[1];S.pkE+=(S.pk-S.pkE)*Math.min(1,dt*1.5);const a=cl(S.pkE/.3),b=ease(cl((S.pkE-.3)/.7));P.pkG.position.set(1.2-.12*a+b*(2.2-1.08),CY+b*(-1.03-CY),P.zt+b*(.95-P.zt));P.pkG.rotation.z=b*Math.PI/2;
+  const hot=S.pack&&S.rpm>300;for(const m of P.pkM){m.material.emissive.setHex(hot?0xff3a10:0);m.material.emissiveIntensity=hot?.4+.2*Math.sin(now*.006):0;m.material.userData.keep=hot;}
+  S.fltE+=(S.flt-S.fltE)*Math.min(1,dt*1.5);const c=cl(S.fltE/.3),d=ease(cl((S.fltE-.3)/.7));flG.position.set(-.72,-.88-.12*c+d*(-1.025+1.0),.56+d*.4);flG.rotation.x=d*Math.PI/2;tray.visible=!!S.tray;
+  const vp=S.pack&&S.pd>5&&S.showGas&&S.explode<.01;vpPts.visible=vp;if(vp){for(let i=0;i<VPN;i++){let u=vpU[i]+dt*.4;if(u>1)u-=1;vpU[i]=u;vpP[i*3]=1.2+vpO[i*2]*.15*u;vpP[i*3+1]=CY+.5+u*.7;vpP[i*3+2]=-.16+vpO[i*2+1]*.15*u;}vpG.attributes.position.needsUpdate=true;}}
  for(const[v,o,t]of[[SV,S.sucOpen,-Math.PI/2],[DV,S.disOpen,-Math.PI/2],[BD,!S.drain,Math.PI/2]]){const tg=o?0:t;v.lv.rotation.z+=(tg-v.lv.rotation.z)*Math.min(1,dt*4);v.bG.rotation.z=v.lv.rotation.z;}
  if(needles.oil){needles.oil.piv.rotation.z=-(-135+270*S.oilp/10)*Math.PI/180;needles.ps.piv.rotation.z=-(-135+270*S.ps/60)*Math.PI/180;needles.pd.piv.rotation.z=-(-135+270*S.pd/100)*Math.PI/180;}
  const show=S.showGas&&S.explode<.01&&S.ps+S.pd>1;gPts.visible=show;if(!show)return;
@@ -841,7 +902,7 @@ const gas=new THREE.Points(gg,gm);gas.frustumCulled=false;world.add(gas);
 const segFrac=h=>{const R=.3;if(h<=-R)return 0;if(h>=R)return 1;const u=h/R;return 1-(Math.acos(u)-u*Math.sqrt(1-u*u))/Math.PI;};
 
 /* ---------- state ---------- */
-const S={opening:1,target:1,running:false,power:true,gas:true,cut:true,showGas:true,showElec:true,labels:false,run:true,rpm:990,dv:1,disOpen:true,sucOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,guardE:0,spacerE:0,laser:false,cav:false,ps:2,pd:10,q:.8,amp:60,vib:2,ang:0,explode:0,exT:0,sel:null,iso:false,step:-1,tab:'operate',hl:[],cycle:false,slow:false,phHE:'',phCE:'',site:true,lift:0,bolts:0,locked:false,drain:false};
+const S={scen:0,pack:false,oilf:false,pk:0,pkE:0,flt:0,fltE:0,tray:false,opening:1,target:1,running:false,power:true,gas:true,cut:true,showGas:true,showElec:true,labels:false,run:true,rpm:990,dv:1,disOpen:true,sucOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,guardE:0,spacerE:0,laser:false,cav:false,ps:2,pd:10,q:.8,amp:60,vib:2,ang:0,explode:0,exT:0,sel:null,iso:false,step:-1,tab:'operate',hl:[],cycle:false,slow:false,phHE:'',phCE:'',site:true,lift:0,bolts:0,locked:false,drain:false};
 let gasLevel=1,cutC=0,flow=1;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600);}
 function cmd(c){if(c==='stop'){S.running=false;S.target=S.opening;S.cycle=false;ui();return;}if(!S.power){toast('Motor power is isolated. Use the handwheel.');return;}S.target=c==='open'?1:0;S.running=Math.abs(S.target-S.opening)>.001;ui();}
@@ -857,9 +918,9 @@ function fly(k,tgt){let[p,t]=VIEWS[k]||[null,null];if(tgt){t=tgt;p=[t[0]+2.2,t[1
 const ease=u=>u<.5?2*u*u:1-(-2*u+2)**2/2;
 
 /* ---------- UI ---------- */
-function tab(t){const was=S.tab;S.tab=t;if(was==='maintain'&&t!=='maintain'){S.cut=true;S.slow=false;}document.body.classList.toggle('mt',t==='maintain');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));if(t==='maintain')goStep(S.step<0?0:S.step);else if(S.lift||S.bolts||S.locked||S.drain||!S.power||!S.gas||S.cycle||S.hl.length||!S.run||S.guard||S.spacer||S.filled<1||S.exT){Object.assign(S,{lift:0,bolts:0,locked:false,drain:false,power:true,gas:true,cycle:false,showElec:true,hl:[],run:true,sucOpen:true,disOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,laser:false,exT:0});look();}ui();}
+function tab(t){const was=S.tab;S.tab=t;if(was==='maintain'&&t!=='maintain'){S.cut=true;S.slow=false;}document.body.classList.toggle('mt',t==='maintain');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));if(t==='maintain')goStep(S.step<0?0:S.step);else if(S.lift||S.bolts||S.locked||S.drain||!S.power||!S.gas||S.cycle||S.hl.length||!S.run||S.guard||S.spacer||S.filled<1||S.exT||S.pack||S.oilf||S.pk||S.flt||S.tray){Object.assign(S,{lift:0,bolts:0,locked:false,drain:false,power:true,gas:true,cycle:false,showElec:true,hl:[],run:true,sucOpen:true,disOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,laser:false,exT:0,pack:false,oilf:false,pk:0,flt:0,tray:false});look();}ui();}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-$('#b-open').onclick=()=>{if(!S.power||S.locked){toast('Motor power is isolated.');return;}if(!S.sucOpen||!S.disOpen||S.filled<.9){toast('Open the suction and discharge valves and pressurise first.');return;}S.run=true;};$('#b-stop').onclick=()=>{S.run=false;};$('#b-close').onclick=()=>{S.cav=!S.cav;readouts();};$('#b-ball').onclick=()=>{S.sel=null;if(S.tab!=='operate')tab('operate');S.cut=true;S.slow=true;if(S.xray){S.xray=false;look();}ui();fly('ballv');};
+$('#b-open').onclick=()=>{if(!S.power||S.locked){toast('Motor power is isolated.');return;}if(!S.sucOpen||!S.disOpen||S.filled<.9){toast('Open the suction and discharge valves and pressurise first.');return;}S.run=true;};$('#b-stop').onclick=()=>{S.run=false;};$('#b-close').onclick=()=>{S.cav=!S.cav;readouts();};$('#b-pk').onclick=()=>{S.pack=!S.pack;readouts();};$('#b-of').onclick=()=>{S.oilf=!S.oilf;readouts();};$('#b-ball').onclick=()=>{S.sel=null;if(S.tab!=='operate')tab('operate');S.cut=true;S.slow=true;if(S.xray){S.xray=false;look();}ui();fly('ballv');};
 $('#hw').oninput=e=>{S.dv=e.target.value/100;};
 const tg={'c-cut':'cut','c-gas':'showGas','c-elec':'showElec','c-lab':'labels','c-pwr':'power','c-site':'site','c-xray':'xray','c-slow':'slow'};const XR=new Set(['frame','guideL','guideR','dpieceL','dpieceR','cylL','cylR','sbottleL','sbottleR','dbottleL','dbottleR','suction','discharge','motor','vvcpL','vvcpR']);
 for(const id in tg)$('#'+id).onchange=e=>{S[tg[id]]=e.target.checked;if(id==='c-xray'){if(S.xray)S.cut=false;look();}if(id==='c-cut'&&S.cut&&S.xray){S.xray=false;look();}if(id==='c-pwr'&&!S.power){S.running=false;S.cycle=false;}ui();};
@@ -872,23 +933,26 @@ $('#plist').innerHTML=parts.map((p,i)=>`<button data-i="${i}">${p.name}</button>
 $('#plist').onclick=e=>{const b=e.target.closest('button');if(b)select(parts[+b.dataset.i]);};
 function card(){const p=S.sel,c=$('#card');if(!p){c.innerHTML='<p class="empty">Tap any part in the 3D view, or a name above, to see what it does and how it is maintained.</p>';return;}const[w,m,mt,f]=p.info;c.innerHTML=`<h3>${p.name}</h3><p class="note">${w}</p><p class="sn">Typical material: ${m}</p><h4>Maintenance checks</h4><ul>${mt.map(x=>`<li>${x}</li>`).join('')}</ul><h4>What goes wrong</h4><ul>${f.map(x=>`<li>${x}</li>`).join('')}</ul><div class="row2"><button id="focus">Focus camera</button><button id="clr">Clear</button></div>`;
  $('#focus').onclick=()=>{const v=p.lab.getWorldPosition(new V());world.worldToLocal(v);fly(null,[v.x,v.y,v.z]);};$('#clr').onclick=()=>{S.iso=false;select(null);};}
-const DEF={power:true,locked:false,gas:true,drain:false,lift:0,bolts:0,cycle:false,cut:false,slow:false,xray:false,elec:true,open:1,run:false,sucOpen:true,disOpen:true,filled:1,oil:1,guard:0,spacer:0};
+const DEF={pack:false,oilf:false,pk:0,flt:0,tray:false,power:true,locked:false,gas:true,drain:false,lift:0,bolts:0,cycle:false,cut:false,slow:false,xray:false,elec:true,open:1,run:false,sucOpen:true,disOpen:true,filled:1,oil:1,guard:0,spacer:0};
 function goStep(i){S.step=Math.max(0,Math.min(STEPS.length-1,i));const st=STEPS[S.step],x={...DEF,...st.init};
  Object.assign(S,{power:x.power,locked:x.locked,gas:x.gas,drain:x.drain,lift:x.lift,bolts:x.bolts,cycle:x.cycle,cut:x.cut,showElec:x.elec,opening:x.open,target:x.open,running:false,exT:0,explode:0,run:x.run,rpm:x.run?990:0,sucOpen:x.sucOpen,disOpen:x.disOpen,filled:x.filled,oil:x.oil,oilDrain:false,guard:x.guard,spacer:x.spacer,guardE:x.guard,spacerE:x.spacer,laser:false,cav:!!x.cav,dv:1});
+ Object.assign(S,{pack:x.pack,oilf:x.oilf,pk:x.pk,pkE:x.pk,flt:x.flt,fltE:x.flt,tray:x.tray});
  stepT=0;M={};setScript(A,st.A);setScript(B,st.B);
  S.hl=st.hl;S.sel=null;S.iso=false;look();fly(st.v);
  $('#sn').textContent=`Step ${S.step+1} of ${STEPS.length}`;$('#mstep').textContent=`${S.step+1}/${STEPS.length} · ${st.t}`;$('#pbar').style.width=((S.step+1)/STEPS.length*100)+'%';$('#st-t').textContent=st.t;$('#st-d').textContent=st.d;$('#st-s').textContent=st.s;
  $('#st-p').innerHTML=st.hl.map(id=>`<button class="hl" data-id="${id}">${byId[id].name}</button>`).join('');
  $('#prev').disabled=S.step===0;$('#next').textContent=S.step===STEPS.length-1?'Finish':'Next';ui();}
+function renderScen(){$('#scen').innerHTML=SCEN.map((s,i)=>`<button data-i="${i}" class="${i===S.scen?'cur':''}">${s.n}</button>`).join('');$('#scen-why').textContent=SCEN[S.scen].why;}
+$('#scen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.scen=+b.dataset.i;STEPS=SCEN[S.scen].steps;renderScen();goStep(0);};renderScen();
 $('#prev').onclick=()=>goStep(S.step-1);$('#mprev').onclick=()=>$('#prev').click();$('#mnext').onclick=()=>$('#next').click();
 let fsOn=false;function setFS(on){fsOn=on;document.body.classList.toggle('fs',on);$('#fsbtn').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('#fsbtn .lbl').textContent=on?'Exit full screen':'Full screen';$('#fsbtn').title=on?'Exit full screen (F)':'Full screen (F)';const el=document.documentElement,cur=document.fullscreenElement||document.webkitFullscreenElement;try{if(on&&!cur){const r=(el.requestFullscreen||el.webkitRequestFullscreen);const p=r&&r.call(el);p&&p.catch&&p.catch(()=>{});}else if(!on&&cur){const x=(document.exitFullscreen||document.webkitExitFullscreen);const p=x&&x.call(document);p&&p.catch&&p.catch(()=>{});}}catch(e){}requestAnimationFrame(resize);setTimeout(resize,300);}
 $('#fsbtn').onclick=()=>setFS(!fsOn);const fsChg=()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement)&&fsOn)setFS(false);else resize();};document.addEventListener('fullscreenchange',fsChg);document.addEventListener('webkitfullscreenchange',fsChg);
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='f'||e.key==='F')setFS(!fsOn);else if(e.key==='Escape'&&fsOn)setFS(false);else if(S.tab==='maintain'&&e.key==='ArrowRight')$('#next').click();else if(S.tab==='maintain'&&e.key==='ArrowLeft')$('#prev').click();});$('#replay').onclick=()=>goStep(S.step);
 $('#next').onclick=()=>{if(S.step===STEPS.length-1){toast('Procedure complete. Valve back in service.');tab('operate');S.step=-1;return;}goStep(S.step+1);};
 $('#st-p').onclick=e=>{const b=e.target.closest('button');if(b)select(byId[b.dataset.id]);};
-function readouts(){const st=S.locked?'Locked out':S.rpm>980?(S.cav?'Running · valve fault':'Running'):S.rpm>20?(S.run?'Starting…':'Slowing…'):'Stopped';
- $('#r-pos').textContent=st;$('#r-pos').style.color=S.cav&&S.rpm>300?'var(--bad)':S.rpm>980?'var(--ok)':'';$('#r-flow').textContent=(S.q*25).toFixed(1)+' MMSCFD';$('#r-up').textContent=S.ps.toFixed(1)+' bar';$('#r-dn').textContent=S.pd.toFixed(1)+' bar';$('#r-act').textContent=Math.round(S.rpm)+' rpm';$('#r-pwr').textContent=Math.round(S.tdis||40)+' °C';$('#r-pwr').style.color=S.tdis>140?'var(--bad)':'';
- $('#hw').value=Math.round(S.dv*100);$('#hwv').textContent=Math.round(S.dv*100)+'%';$('#b-close').setAttribute('aria-pressed',S.cav);
+function readouts(){const st=S.locked?'Locked out':S.rpm>980?(S.cav?'Running · valve fault':S.oilf?'Low oil pressure':S.pack?'Packing leak':'Running'):S.rpm>20?(S.run?'Starting…':'Slowing…'):'Stopped';
+ $('#r-pos').textContent=st;$('#r-pos').style.color=(S.cav||S.oilf||S.pack)&&S.rpm>300?'var(--bad)':S.rpm>980?'var(--ok)':'';$('#r-flow').textContent=(S.q*25).toFixed(1)+' MMSCFD';$('#r-up').textContent=S.ps.toFixed(1)+' bar';$('#r-dn').textContent=S.pd.toFixed(1)+' bar';$('#r-act').textContent=Math.round(S.rpm)+' rpm';$('#r-pwr').textContent=Math.round(S.tdis||40)+' °C';$('#r-pwr').style.color=S.tdis>140?'var(--bad)':'';
+ $('#hw').value=Math.round(S.dv*100);$('#hwv').textContent=Math.round(S.dv*100)+'%';$('#b-close').setAttribute('aria-pressed',S.cav);$('#b-pk').setAttribute('aria-pressed',S.pack);$('#b-of').setAttribute('aria-pressed',S.oilf);
  {const PC={Suction:'#4aa8ff',Compression:'#f2b705',Discharge:'#ff6a2a',Expansion:'#9fb3c0'};for(const[id,ph]of[['#r-he',S.phHE],['#r-ce',S.phCE]]){$(id).textContent=ph||'-';$(id).style.color=PC[ph]||'';}}}
 function ui(){for(const id in tg)$('#'+id).checked=!!S[tg[id]];setScene(S.site);
  $('#ex').value=Math.round(S.exT*100);$('#exv').textContent=Math.round(S.exT*100)+'%';$('#b-ex').textContent=S.exT>.5?'Assemble':'Explode';
