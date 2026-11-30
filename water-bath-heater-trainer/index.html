@@ -61,6 +61,7 @@ input[type=range]{width:100%;accent-color:var(--gas);height:32px}
 .chips button{min-height:36px;padding:0 10px;font-size:14px;font-weight:500}
 .chips button.on{border-color:var(--elec);color:var(--elec)}
 .chips button.hl{border-color:var(--gas);color:var(--gas)}
+.scen{margin:6px 0 4px}.scen button.cur{border-color:var(--ok);color:var(--ok);background:rgba(47,191,98,.14);font-weight:700}
 .tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
 .tg label{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font-size:15px;cursor:pointer}
 .tg input{width:18px;height:18px;accent-color:var(--elec)}
@@ -131,7 +132,8 @@ p{margin:6px 0}
     <div><span>Above hydrate temp</span><b id="r-he">-</b></div>
     <div><span>Fuel gas</span><b id="r-ce">-</b></div>
    </div>
-   <div class="row3"><button id="b-open" class="g">Start</button><button id="b-stop" class="r">Stop</button><button id="b-close" aria-pressed="false">Dirty arrestor</button></div>
+   <div class="row2"><button id="b-open" class="g">Start</button><button id="b-stop" class="r">Stop</button></div>
+   <div class="sn" style="margin-top:8px">Faults</div><div class="row3"><button id="b-close" aria-pressed="false">Dirty arrestor</button><button id="b-lvl" aria-pressed="false">Bath leak</button><button id="b-ff" aria-pressed="false">Flame failure</button></div>
    <button id="b-ball" style="width:100%;margin-top:8px">Look inside the heater</button>
    <label class="sl" for="hw">Process gas flow <b id="hwv">100%</b></label>
    <input type="range" id="hw" min="20" max="100" value="100">
@@ -160,6 +162,7 @@ p{margin:6px 0}
    <div id="card"></div>
   </section>
   <section id="t-maintain">
+   <div class="sn">Choose a maintenance job</div><div id="scen" class="chips scen"></div><p id="scen-why" class="note"></p>
    <div class="sn" id="sn"></div>
    <div class="prog"><i id="pbar"></i></div>
    <h2 id="st-t"></h2>
@@ -197,13 +200,15 @@ const INFO={
  stack:['Exhaust stack. Carries flue gas up and away. Dark smoke at the top means incomplete combustion.','Carbon steel',['Watch the stack at start-up and on rounds','Check the rain cap'],['Smoke: poor combustion']],
  coil:['Process gas coil. High-pressure gas (70 bar) flows through this serpentine of tubes immersed in the hot bath and picks up heat. Gas particles change from blue (cold) to orange (warm) as they pass through.','Seamless carbon steel tubes, rated for full line pressure',['Check inlet and outlet temperatures','Hydrotest at inspection intervals'],['Tube leak: gas bubbles into the bath and out of the vent (dangerous)']],
  exptank:['Expansion tank and level gauge. The bath expands as it heats; the tank on top gives it room and is where the bath is topped up. The vent lets steam and any leaked gas escape safely.','Carbon steel',['Keep the level between the marks','Check the vent is clear'],['Gas coming out of the vent means a coil leak']],
- instr:['Bath instruments. The gauge glass shows the bath level, the dial thermometer the bath temperature, and the high-temperature switch trips the burner if the bath overheats.','Stainless steel',['Read level and temperature on every round','Test the high-temperature trip'],['Faulty switch: no protection against overheating']],
+ instr:['Bath instruments. The gauge glass shows the bath level and the dial thermometer the bath temperature. Two trips protect the fire tube: the low-level switch (float chamber, yellow head) trips the burner if the bath falls, and the high-temperature switch trips it if the bath overheats.','Stainless steel',['Read level and temperature on every round','Test the high-temperature trip'],['Faulty switch: no protection against overheating']],
  fueltrain:['Fuel gas train. From the supply: lockable manual valve, pressure regulator, shutdown valve (yellow coil, opened by the burner management system), pressure gauge, then the burner. The vent valve bleeds trapped gas for maintenance. A small line feeds the pilot.','Carbon steel, screwed and flanged',['Lock the manual valve closed for maintenance','Leak test with a gas detector after any work'],['Passing shutdown valve','Leaks at joints']],
  inlet:['Process gas inlet. Cold gas at about 70 bar and 15 °C from the wells or separator.','Carbon steel',['Check inlet pressure and temperature'],['Liquid slugs']],
  sucValve:['Inlet isolation valve.','Ball valve',['Close to isolate the coil'],['Passing']],
  outlet:['Heated gas outlet. Warm gas goes to the letdown valve.','Carbon steel',['Check outlet temperature'],['Too cold: hydrate risk after letdown']],
  disValve:['Outlet isolation valve.','Ball valve',['Close to isolate the coil'],['Passing']],
  pcv:['Pressure letdown valve (PCV). Drops the gas from 70 to 30 bar. Gas cools as it expands (about 0.5 °C per bar, the Joule–Thomson effect), so it must be heated first or ice-like hydrates can form and block the line. That is why this heater exists.','Globe control valve with diaphragm actuator',['Check downstream temperature stays above the hydrate temperature'],['Hydrates or ice on the body: heater not hot enough']],
+ drain:['Bath drain valve. Used to take bath samples and to drain the heater. Keep it closed and plugged: a passing drain slowly empties the bath.','Small ball valve with blind plug',['Check it is closed and plugged on every round'],['Left cracked open: bath level falls and the burner trips on low level']],
+ fill:['Bath fill connection. A glycol drum and hand pump are connected here to top up the bath.','Small ball valve with cap',['Keep capped when not in use'],['Wrong fluid added: check the glycol mix']],
  base:['Heater skid.','Fabricated steel',['Check anchor bolts'],['Corrosion']],
  cables:['Field wiring. Red is power from the MCC to the burner management panel. Cyan is control to the shutdown valve and igniter. Green is the flame signal from the scanner.','Armoured cable',['Inspect glands'],['Damaged armour']],
  lcs:['Burner management (BMS) panel. START runs the safe light-off sequence: purge, pilot, then main flame. STOP shuts the fuel off.','Hazardous-area enclosure',['Test the buttons and lamps'],['Flame failure alarm']],
@@ -214,7 +219,7 @@ const FB=[4.93,-.05,2.33],CB=[-.45,.2,-.72],FL=[4.3,.55,-.8],CL=[.85,.25,.6];
 let M={};const STAR=[];
 const SP={fo:[2.5,-.4,.3],cd:[.6,.3,.9]},LG={fo:[2.42,.34,-.42],cd:[.9,.25,.4]},FV={ht:[3.25,-.06,.47],fo:[3.25,-.1,.5],cd:[.35,.35,.9]},VV={ht:[2.95,.26,.47],fo:[2.95,.2,.5],cd:[-.45,.3,.9]},AR={fo:[3.1,-.4,.15],cd:[.75,.35,.8]},MT={fo:[3.35,-1.0,1.4],cd:[.45,.6,.8]};
 const bnote=()=>`Bath ${Math.round(S.bathT)} °C (set 70) · gas out ${Math.round(S.tout)} °C · after letdown ${Math.round(S.tlet)} °C`;
-const STEPS=[
+const STEPS_A=[
  {t:'Permit and preparation',d:'The bath has been running cold and the stack is smoking. The crew holds a toolbox talk, reviews the job safety analysis and the heater manual, and the permit is signed for cleaning the flame arrestor and inspecting the fire tube.',s:'',hl:[],v:'permit',init:{run:true,dirty:true,soot:.8,bathT:46},
   A:[W(.7,2.3),D('talk','Reviewing the job safety analysis',{fo:[1.2,.35,2.3],cd:[.4,.15,2.4],m:'nod',fp:[1.7,2.3]})],
   B:[W(1.7,2.3),D('clip','Issuing the permit to work',{m:'write',tool:['clipboard'],fp:[.7,2.3]})]},
@@ -248,7 +253,65 @@ const STEPS=[
   A:[W(4.3,-.15),D('reachMid','Starting the burner at the BMS panel',{ht:[4.22,.6,-.76],fo:FL,cd:CL,note:()=>({off:'START pressed',purge:'Purging the fire tube',pilot:'Pilot lit, flame proven',firing:'Main flame on'})[S.seq],m:'press',fp:[4.3,-1.0],d:10,at:[1,()=>{S.run=true;}]}),W(2.8,.95),D('crouch','Checking the flame through the sight port',{...SP,ht:[2.5,-.38,.3],note:'Flame short and blue: good combustion',tool:['flashlight'],m:'look',fp:[2.5,0],d:10}),D('reachMid','Watching the bath warm up',{fo:[2.45,.42,-.15],cd:[.8,.2,.45],note:bnote,m:'look',fp:[2.36,-.15],d:12}),D('reachMid','Job complete',{cam:'wide',m:'nod',fp:[1.6,2.3]})],
   B:[W(1.8,1.8),D('clip','Logging: stack clear, bath rising',{tool:['clipboard'],m:'write',fp:[2.5,2]})]}
 ];
-const VIEWS={home:[[4.9,2.7,6.9],[.1,.1,0]],exploded:[[5.6,3.6,9.4],[.3,.6,0]],ballv:[[.9,.55,4.3],[.2,-.05,0]],top:[[3,2,4],[0,0,0]],act:[[3,2,4],[0,0,0]],body:[[3,2,4],[0,0,0]],bonnet:[[3,2,4],[0,0,0]],elec:[[6.2,2.2,7],[3.2,.2,1]],permit:[[3.8,1,6.4],[1,-.4,2]],loto:[[2.0,2.0,5.6],[4.4,-.2,.8]],run:[[5.4,2.6,5.2],[2.2,-.1,.2]],bur:[[5.4,2.5,4.4],[2.7,-.3,.2]],mat:[[5.4,1.8,4.4],[3.3,-.7,1.3]],iso:[[3.6,2.4,6.2],[-.5,0,-.3]]};
+const LOTO=(stopFirst)=>[...(stopFirst?[W(4.3,-.15),D('reachMid','Pressing STOP at the BMS panel',{ht:[4.38,.6,-.76],fo:FL,cd:CL,note:'Burner held off; alarm acknowledged',m:'press',fp:[4.3,-1.0],d:8})]:[]),W(4.5,2.65),D('reachMid','Opening the BMS feeder breaker',{ht:[4.9,.02,2.3],fo:FB,cd:CB,note:()=>S.power?'Feeder breaker: ON':'Feeder breaker switched OFF',m:'press',fp:[5.4,2.65],d:10,at:[2.5,()=>{S.power=false;}]}),D('reachMid','Fitting lock and tag at the breaker',{ht:[4.9,-.06,2.37],fo:FB,cd:CB,note:()=>S.locked?'Personal lock and DANGER tag fitted':'Fitting lock and tag',tool:['padlock'],fp:[5.4,2.65],d:10,at:[5,()=>{S.locked=true;}]}),W(3.3,1.05),D('reachMid','Closing and locking the manual fuel valve',{...FV,tool:['padlock'],note:()=>S.fuel?'Manual fuel valve: OPEN':'Manual fuel valve CLOSED and locked',m:'turn',fp:[3.25,.4],d:10,at:[3,()=>{S.fuel=false;}]})];
+const RESTORE=[W(2.95,1.05),D('reachMid','Closing the vent valve',{...VV,note:()=>S.vent?'Closing the vent':'Vent valve: CLOSED',m:'turn',fp:[2.95,.4],d:8,at:[2,()=>{S.vent=false;}]}),W(3.3,1.05),D('reachMid','Removing the lock, opening the fuel valve',{...FV,tool:['padlock'],note:()=>S.fuel?`Fuel valve OPEN: ${S.pf.toFixed(1)} bar`:'Removing lock and tag',m:'turn',fp:[3.25,.4],d:10,at:[3,()=>{S.fuel=true;}]}),W(4.5,2.65),D('reachMid','Removing lock and tag, closing the breaker',{ht:[4.9,-.06,2.37],fo:FB,cd:CB,note:()=>S.power?'Breaker ON: BMS panel powered':'Removing lock and tag',tool:['padlock'],fp:[5.4,2.65],d:10,at:[3,()=>{S.locked=false;}]})];
+const RELIGHT=(chk)=>[W(4.3,-.15),D('reachMid','Resetting and starting at the BMS panel',{ht:[4.22,.6,-.76],fo:FL,cd:CL,note:()=>({off:'RESET and START pressed',purge:'Purging the fire tube',pilot:'Pilot lit: flame signal strong',firing:'Main flame on',lockout:'Lockout'})[S.seq],m:'press',fp:[4.3,-1.0],d:12,at:[1,()=>{S.trip='';S.seq='off';S.run=true;}]}),...chk];
+const DRAIN={fo:[-1.0,-.93,.12],cd:[.45,.25,1.0]},FILLV={fo:[-2.45,-.45,-.35],cd:[-.2,.35,1.1]},LSW={fo:[2.45,.2,-.55],cd:[.85,.2,.55]},SCN={fo:[2.48,-.12,.08],cd:[.55,.45,.9]};
+const STEPS_B=[
+ {t:'Permit: burner tripped on low bath level',d:'The burner management panel has tripped the burner on LOW BATH LEVEL. The crew holds a toolbox talk and the permit is signed to find the loss, top up the bath and test the level switch.',s:'Never relight a heater after a low-level trip until the level is restored. A dry fire tube overheats and can rupture.',hl:[],v:'permit',init:{level:.2,leak:true,trip:'LOW BATH LEVEL',bathT:58},
+  A:[W(.7,2.3),D('talk','Reviewing the low-level trip',{fo:[1.2,.35,2.3],cd:[.4,.15,2.4],m:'nod',fp:[1.7,2.3]})],
+  B:[W(1.7,2.3),D('clip','Issuing the permit to work',{m:'write',tool:['clipboard'],fp:[.7,2.3]})]},
+ {t:'Find out where the bath went',d:'The expansion tank glass is empty and the shell level glass shows the top of the fire tube is no longer covered. Under the shell the drain valve is dripping: it was left cracked open after the last sample, and the bath has slowly drained onto the skid.',s:'The bath may be hot (glycol at 60 °C). Do not touch the drain line with bare hands.',hl:['exptank','instr','shell'],v:'iso',init:{level:.2,leak:true,trip:'LOW BATH LEVEL',bathT:57,cut:true},
+  A:[W(.9,1.0),D('reachMid','Checking the expansion tank glass',{fo:[.32,1.15,-.2],cd:[.5,.15,1.1],note:'Expansion tank glass EMPTY',m:'look',fp:[.32,-.2],d:10}),W(3.05,-.85),D('reachMid','Checking the shell level glass',{...LG,ht:[2.4,.2,-.42],note:()=>`Shell level ${S.level.toFixed(2)} m: top of the fire tube exposed`,m:'look',fp:[2.36,-.42],d:10}),W(-1.0,.85),D('crouch','Following the wet trail to the drain valve',{...DRAIN,tool:['flashlight'],note:'Drain valve cracked open: bath dripping onto the skid',m:'look',fp:[-1.0,0],d:12})],
+  B:[W(1.6,1.8),D('clip','Logging: LOW BATH LEVEL trip, drain valve passing',{tool:['clipboard'],m:'write',fp:[0,0]})]},
+ {t:'Isolate the burner',d:'Even though the burner has tripped, it is isolated before anyone works on the heater: BMS breaker locked off and the manual fuel valve locked closed.',s:'A trip is not an isolation. Lock and tag both energy sources.',hl:['mcc','fueltrain'],v:'loto',init:{level:.2,leak:true,trip:'LOW BATH LEVEL',bathT:56},
+  A:LOTO(true),
+  B:[W(3.0,1.4),D('clip','Witnessing both isolations',{tool:['clipboard'],m:'write',fp:[4.4,0]})]},
+ {t:'Stop the leak',d:'The technician closes the drain valve fully and fits a blind plug in its outlet, so it cannot leak again if the valve is knocked. The spill on the skid is cleaned up with absorbent.',s:'Glycol is toxic and slippery. Contain and clean every spill.',hl:['shell'],v:'iso',init:{power:false,locked:true,fuel:false,level:.2,leak:true,bathT:55},
+  A:[W(-1.0,.85),D('crouch','Closing the drain valve',{...DRAIN,ht:[-1.0,-.9,.1],note:()=>S.leak?'Closing the drain valve':'Drain valve CLOSED: leak stopped',m:'turn',fp:[-1.0,0],d:10,at:[3,()=>{S.leak=false;}]}),D('crouch','Fitting a blind plug in the drain outlet',{...DRAIN,ht:[-1.0,-.98,.1],tool:['torque'],note:'Blind plug fitted: double barrier on the drain',m:'torque',fp:[-1.0,0],d:10})],
+  B:[W(-.2,1.3),D('crouch','Cleaning up the spill with absorbent',{m:'sweep',fp:[-1.0,0]})]},
+ {t:'Top up the bath',d:'The standby brings a drum of pre-mixed water/glycol and a hand pump. The hose goes on the fill connection, the technician opens the fill valve and the bath is pumped up until the expansion tank glass reads normal.',s:'Use the same glycol mix as the bath. Plain water lowers the freezing point protection and changes the boiling point.',hl:['exptank','instr'],v:'fill',init:{power:false,locked:true,fuel:false,level:.2,drum:true,bathT:54,cut:true},
+  A:[W(-2.75,.35),D('crouch','Opening the fill valve',{...FILLV,ht:[-2.45,-.38,-.38],note:()=>S.fill?'Fill valve OPEN':'Opening the fill valve',m:'turn',fp:[-2.45,-.45],d:8,at:[2,()=>{S.fill=true;}]}),D('crouch','Watching the level rise',{fo:[.3,.4,0],cd:[.2,.6,3.2],note:()=>`Bath level ${S.level.toFixed(2)} m ${S.level>1.1?': back in the normal band':'and rising'}`,m:'look',fp:[0,0],d:14,until:()=>S.level>1.12}),D('crouch','Closing the fill valve',{...FILLV,ht:[-2.45,-.38,-.38],note:()=>S.fill?'Closing the fill valve':'Fill valve CLOSED',m:'turn',fp:[-2.45,-.45],d:8,at:[2,()=>{S.fill=false;S.pump=false;}]})],
+  B:[W(-3.2,1.7),D('reachMid','Pumping glycol from the drum',{ht:[-3.2,-.25,1.15],m:'turn',fp:[-3.2,1.1],until:()=>!S.fill&&S.level>1.1})],
+},
+ {t:'Test the low-level switch',d:'The technician drains the float chamber of the low-level switch through its test valve. The level in the chamber drops, the float falls and the BMS panel must show LOW BATH LEVEL. The chamber is then refilled from the bath and the alarm reset.',s:'Every trip that did its job must be tested before restart: prove it still works.',hl:['instr','lcs'],v:'bur',init:{power:false,locked:true,fuel:false,level:1.15,bathT:53},
+  A:[W(3.05,-.95),D('reachMid','Draining the float chamber through its test valve',{...LSW,ht:[2.45,.02,-.6],note:()=>S.lsw?'Float down: LOW BATH LEVEL alarm on the BMS panel':'Opening the test valve',m:'turn',fp:[2.42,-.62],d:10,at:[3,()=>{S.lsw=true;}]}),D('reachMid','Refilling the chamber and resetting',{...LSW,ht:[2.45,.02,-.6],note:()=>S.lsw?'Closing the test valve':'Switch reset: level normal',m:'turn',fp:[2.42,-.62],d:8,at:[3,()=>{S.lsw=false;}]})],
+  B:[W(4.3,-.15),D('reachMid','Confirming the alarm at the BMS panel',{fo:FL,cd:CL,ht:[4.3,.5,-.76],note:()=>S.lsw?'BMS panel: LOW BATH LEVEL alarm':'Alarm cleared',m:'look',fp:[4.3,-1.0]})]},
+ {t:'Restore and relight',d:'Locks off, fuel open, power on. RESET and START: purge, pilot, main flame. The bath warms, expands a little into the tank, and the gas outlet temperature recovers. The permit is closed with a note to check the drain plug on every round.',s:'Watch the level as the bath heats: it should rise slightly, never fall.',hl:['lcs','exptank','instr'],v:'bur',init:{power:false,locked:true,fuel:false,level:1.12,bathT:52,cut:true},
+  A:[...RESTORE,...RELIGHT([W(.9,1.0),D('reachMid','Checking the level as the bath heats',{fo:[.32,1.15,-.2],cd:[.5,.15,1.1],note:()=>`Level ${S.level.toFixed(2)} m in the normal band · bath ${Math.round(S.bathT)} °C`,m:'look',fp:[.32,-.2],d:10})])],
+  B:[W(1.8,1.8),D('clip','Closing the permit',{tool:['clipboard'],m:'write',fp:[2.5,0]})],
+  fx:t=>{if(!S.locked&&M.pw==null)M.pw=t;if(M.pw!=null&&t-M.pw>2)S.power=true;}}
+];
+const STEPS_C=[
+ {t:'Permit: burner will not light',d:'The burner has locked out on FLAME FAILURE and will not relight. The crew holds a toolbox talk and the permit is signed to find out why.',s:'Never try to light a burner by hand or bypass the flame scanner.',hl:[],v:'permit',init:{ff:true,trip:'FLAME FAILURE',bathT:50},
+  A:[W(.7,2.3),D('talk','Reviewing the flame failure lockout',{fo:[1.2,.35,2.3],cd:[.4,.15,2.4],m:'nod',fp:[1.7,2.3]})],
+  B:[W(1.7,2.3),D('clip','Issuing the permit to work',{m:'write',tool:['clipboard'],fp:[.7,2.3]})]},
+ {t:'Try a start and watch',d:'The technician resets the panel and presses START while the standby watches through the sight port. The purge runs, the igniter sparks, but the pilot is weak and the scanner never proves a flame, so the panel locks out again after a few seconds. Fuel pressure is normal: the fault is at the burner.',s:'Only one restart attempt. Repeated tries fill the fire tube with unburnt gas.',hl:['burner','lcs','fueltrain'],v:'bur',init:{ff:true,trip:'FLAME FAILURE',bathT:50,cut:true},
+  A:[W(4.3,-.15),D('reachMid','RESET and START at the BMS panel',{ht:[4.22,.6,-.76],fo:FL,cd:CL,note:()=>S.seq==='lockout'?'LOCKOUT: FLAME FAILURE (no flame signal)':({off:'START pressed',purge:'Purging the fire tube',pilot:'Igniter sparking: pilot weak, no flame signal'})[S.seq],m:'press',fp:[4.3,-1.0],d:14,at:[1,()=>{S.trip='';S.seq='off';S.run=true;}]}),W(3.3,1.05),D('reachMid','Checking fuel gas pressure',{fo:[2.68,.05,.45],cd:[.3,.25,.75],note:()=>`Fuel gas ${S.pf.toFixed(1)} bar: supply is fine`,m:'look',fp:[2.68,.4],d:10})],
+  B:[W(2.8,.95),D('crouch','Watching the flame through the sight port',{...SP,ht:[2.5,-.38,.3],tool:['flashlight'],m:'look',fp:[2.5,0]})]},
+ {t:'Isolate and vent',d:'The burner is isolated: breaker locked off, manual fuel valve locked closed, and the fuel train vented to zero.',s:'Prove zero fuel pressure before loosening any burner fitting.',hl:['mcc','fueltrain'],v:'loto',init:{ff:true,trip:'FLAME FAILURE',bathT:49},
+  A:[...LOTO(false),W(2.95,1.05),D('reachMid','Opening the fuel train vent',{...VV,note:()=>`Venting: fuel gas ${S.pf.toFixed(1)} bar`,m:'turn',fp:[2.95,.4],d:10,at:[2,()=>{S.vent=true;}]})],
+  B:[W(3.0,1.4),D('clip','Witnessing the isolations',{tool:['clipboard'],m:'write',fp:[4.4,0]})]},
+ {t:'Remove the flame scanner and pilot',d:'The technician unscrews the flame scanner and the pilot assembly and lays them on the mat. The scanner lens is coated in soot, so it cannot see the flame. The pilot orifice is partly blocked and the igniter tip is burnt back.',s:'Disconnect the scanner cable before unscrewing it.',hl:['burner'],v:'bur',init:{power:false,locked:true,fuel:false,vent:true,ff:true,trip:'FLAME FAILURE',bathT:48},
+  A:[W(2.85,.8),D('reachMid','Unscrewing the flame scanner and pilot',{...SCN,ht:[2.45,-.12,.12],note:()=>S.scan?'Scanner and pilot on the mat':'Unscrewing the scanner',m:'turn',fp:[2.45,0],d:10,at:[4,()=>{S.scan=1;}]}),W(3.3,2.1),D('crouch','Inspecting the scanner lens and pilot',{fo:[3.1,-1.0,1.6],cd:[.45,.55,.8],tool:['flashlight'],note:'Scanner lens sooted · pilot orifice partly blocked · igniter tip burnt',m:'look',fp:[3.1,1.6],d:12})],
+  B:[W(2.0,1.6),D('clip','Recording the defects',{tool:['clipboard'],m:'write',fp:[3.1,1.6]})]},
+ {t:'Clean and set up',d:'The scanner lens is cleaned with a lint-free cloth and alcohol. The pilot orifice is cleared with the correct cleaning wire (never drilled out). A new igniter tip is fitted and its spark gap set to the vendor value.',s:'Do not enlarge the pilot orifice: a bigger orifice changes the pilot flame and can make it unsafe.',hl:['burner'],v:'mat',init:{power:false,locked:true,fuel:false,vent:true,ff:true,scan:1,bathT:47},
+  A:[W(3.3,2.1),D('crouch','Cleaning the scanner lens',{fo:[3.1,-1.0,1.6],cd:[.45,.55,.8],note:'Lens clean and clear',m:'sweep',fp:[3.1,1.6],d:10}),D('crouch','Clearing the pilot orifice, setting the spark gap',{fo:[3.1,-1.0,1.6],cd:[.45,.55,.8],note:()=>S.ff?'Clearing the orifice with the cleaning wire':'Orifice clear · new igniter tip · gap 3 mm',m:'turn',fp:[3.1,1.6],d:12,at:[6,()=>{S.ff=false;}]})],
+  B:[W(2.4,2.1),D('clip','Recording parts used',{tool:['clipboard'],m:'write',fp:[3.1,1.6]})]},
+ {t:'Refit and restore',d:'The scanner and pilot are refitted and the cable reconnected. The vent is closed, the fuel valve unlocked and opened, the joints leak-tested and power restored.',s:'Leak test the pilot connection: it is the joint that was disturbed.',hl:['burner','fueltrain'],v:'bur',init:{power:false,locked:true,fuel:false,vent:true,scan:1,bathT:46},
+  A:[W(2.85,.8),D('reachMid','Refitting the scanner and pilot',{...SCN,ht:[2.45,-.12,.12],tool:['torque'],note:()=>S.scan?'Refitting':'Scanner and pilot refitted, cable connected',m:'torque',fp:[2.45,0],d:10,at:[3,()=>{S.scan=0;}]}),...RESTORE],
+  B:[W(2.2,1.25),D('detector','Leak testing the pilot and fuel train: 0% LEL',{tool:['detector'],m:'sweep',fp:[2.8,.2]})],
+  fx:t=>{if(!S.locked&&M.pw==null)M.pw=t;if(M.pw!=null&&t-M.pw>2)S.power=true;}},
+ {t:'Relight and confirm',d:'RESET and START: purge, a strong pilot proven by the scanner within seconds, then main flame. The flame is short and blue and the bath warms back up. The permit is closed.',s:'If it locks out again, stop and investigate further: do not keep retrying.',hl:['burner','lcs'],v:'bur',init:{bathT:46,cut:true},
+  A:RELIGHT([W(2.8,.95),D('crouch','Checking the flame through the sight port',{...SP,ht:[2.5,-.38,.3],note:'Pilot proven · main flame short and blue',tool:['flashlight'],m:'look',fp:[2.5,0],d:10})]),
+  B:[W(1.8,1.8),D('clip','Logging: relit first time, permit closed',{tool:['clipboard'],m:'write',fp:[2.5,0]})]}
+];
+const SCEN=[
+ {n:'Dirty flame arrestor',why:'Bath running cold and the stack smoking: clean the flame arrestor and the sooted fire tube.',steps:STEPS_A},
+ {n:'Low bath level trip',why:'The burner tripped on low bath level: find the leak, top up the bath and test the level switch.',steps:STEPS_B},
+ {n:'Flame failure',why:'The burner locks out on flame failure and will not relight: clean the flame scanner and pilot.',steps:STEPS_C}];
+let STEPS=SCEN[0].steps;
+const VIEWS={home:[[4.9,2.7,6.9],[.1,.1,0]],exploded:[[5.6,3.6,9.4],[.3,.6,0]],ballv:[[.9,.55,4.3],[.2,-.05,0]],top:[[3,2,4],[0,0,0]],act:[[3,2,4],[0,0,0]],body:[[3,2,4],[0,0,0]],bonnet:[[3,2,4],[0,0,0]],elec:[[6.2,2.2,7],[3.2,.2,1]],permit:[[3.8,1,6.4],[1,-.4,2]],loto:[[2.0,2.0,5.6],[4.4,-.2,.8]],run:[[5.4,2.6,5.2],[2.2,-.1,.2]],bur:[[5.4,2.5,4.4],[2.7,-.3,.2]],fill:[[-.9,1.7,4.4],[-2.4,-.4,.4]],mat:[[5.4,1.8,4.4],[3.3,-.7,1.3]],iso:[[3.6,2.4,6.2],[-.5,0,-.3]]};
 
 /* ---------- renderer & scene ---------- */
 let renderer;
@@ -372,7 +435,9 @@ add(shell,toX(ring(.73,.86,0,.06,72),1,-2.06),'body',[0,0,0],null,true);add(shel
 for(let i=0;i<20;i++){const a=i/20*Math.PI*2;nut(shell,[-2.135,Math.cos(a)*.81,Math.sin(a)*.81],true,.024,.03);}
 for(const x of[-1.3,1.3]){add(shell,box(.22,.42,1.25),'body',[x,-.9,0]);add(shell,box(.3,.04,1.35),'body',[x,-1.08,0]);}
 /* bath: water/glycol filling the shell, with convection shown when firing */
-const bathMat=new THREE.MeshStandardMaterial({color:0x2a8fd1,emissive:0x0a2a40,transparent:true,opacity:.2,roughness:.1,metalness:0,depthWrite:false,side:THREE.DoubleSide,clippingPlanes:[clipPlane]});
+const lvlBase=new THREE.Plane(new V(0,-1,0),.73),lvlPlane=new THREE.Plane(),topBase=new THREE.Plane(new V(0,-1,0),ROWS[3]),topPlane=new THREE.Plane();
+const bathMat=new THREE.MeshStandardMaterial({color:0x2a8fd1,emissive:0x0a2a40,transparent:true,opacity:.2,roughness:.1,metalness:0,depthWrite:false,side:THREE.DoubleSide,clippingPlanes:[clipPlane,lvlPlane]});
+const surfM=new THREE.Mesh(new THREE.PlaneGeometry(3.98,1).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x3fa9e0,transparent:true,opacity:.45,roughness:.05,depthWrite:false,side:THREE.DoubleSide,clippingPlanes:[clipPlane]}));surfM.renderOrder=1;world.add(surfM);
 const bathM=new THREE.Mesh(new THREE.CylinderGeometry(.728,.728,3.98,56,1,false).rotateZ(Math.PI/2),bathMat);bathM.renderOrder=1;world.add(bathM);
 /* U fire tube: burner leg (bottom), return bend, flue leg (top) */
 const fire=part('firetube','U fire tube','Fire tube',[1.6,0,0],[-.4,-.42,.25]);
@@ -392,7 +457,7 @@ const bur=part('burner','Burner, pilot and flame scanner','Burner',[1.4,0,0],[2.
 add(bur,toX(ring(.2,.3,0,.04,48),1,BX).translate(0,FTL,0),'body',[0,0,0],null,false,bG);add(bur,toX(ring(.0,.22,.04,.42,48),1,BX).translate(0,FTL,0),'act',[0,0,0],null,false,bG);
 add(bur,toX(lathe([[.0,0],[.07,0],[.04,.22],[0,.22]],{seg:24}),-1,-BX).translate(0,FTL,0),'steel',[0,0,0],null,false,bG);
 add(bur,cylX(.012,.25,8),'ss',[BX-.05,FTL+.08,.06],null,false,bG);
-{const sc=add(bur,cyl(.03,.14,16),'actDark',[2.42,FTL+.25,.06],null,false,bG);sc.rotation.z=.5;add(bur,cyl(.012,.1,8),'yellow',[2.62,FTL+.25,-.06],null,false,bG);}
+const SC0=new V(2.42,FTL+.25,.06);const scG=new THREE.Group();scG.position.copy(SC0);bG.add(scG);{const sc=add(bur,cyl(.03,.14,16),'actDark',[0,0,0],null,false,scG);sc.rotation.z=.5;add(bur,cyl(.012,.1,8),'yellow',[.2,0,-.12],null,false,scG);add(bur,new THREE.CircleGeometry(.028,16).rotateZ(0),new THREE.MeshStandardMaterial({color:0x334455,metalness:.3,roughness:.1}),[-.035,-.06,0],[0,0,.5],false,scG);}
 add(bur,cylZ(.05,.03,24),'steel',[2.5,FTL,.215],null,false,bG);add(bur,new THREE.CircleGeometry(.04,24),new THREE.MeshStandardMaterial({color:0x223344,metalness:.3,roughness:.05,emissive:0x000000}),[2.5,FTL,.232],null,false,bG);
 for(let i=0;i<8;i++){const a=i/8*Math.PI*2;nut(bur,[BX+.02,FTL+Math.cos(a)*.26,Math.sin(a)*.26],true,.02,.03);}
 const arr=part('arrestor','Flame arrestor (air intake)','Flame arrestor',[2.2,0,0],[2.85,-.12,.25]);
@@ -428,16 +493,23 @@ for(const x of[-.9,.4])add(coil,box(.02,.5,.8),'steel',[x,.43,0],null,true);
 const exp=part('exptank','Expansion tank and level gauge','Expansion tank',[0,1.0,0],[-.3,1.55,.2]);
 add(exp,toX(lathe([[.26,0],[.28,0],[.28,1.0],[.26,1.0],[.26,0]],{seg:48}),1,-.8).translate(0,1.15,0),['body','liner'],[0,0,0],null,true);
 for(const e of[-1,1]){const h=add(exp,new THREE.SphereGeometry(.28,32,16,0,Math.PI*2,0,Math.PI/2),'body',[e>0?.2:-.8,1.15,0],null,true);h.rotation.z=-e*Math.PI/2;h.scale.y=.4;}
-pipeSeg(exp,[-.3,.74,0],[-.3,.9,0],.08,.065);add(exp,box(.95,.003,.5),new THREE.MeshStandardMaterial({color:0x2a8fd1,transparent:true,opacity:.55,clippingPlanes:[clipPlane],side:THREE.DoubleSide}),[-.3,1.15,0],null,true);
+pipeSeg(exp,[-.3,.74,0],[-.3,.9,0],.08,.065);const tankW=add(exp,box(.95,.003,.5),new THREE.MeshStandardMaterial({color:0x2a8fd1,transparent:true,opacity:.55,clippingPlanes:[clipPlane],side:THREE.DoubleSide}),[-.3,1.15,0],null,true);
 add(exp,cyl(.05,.1,16),'body',[-.6,1.47,-.08]);add(exp,cyl(.03,.15,12),'steel',[-.1,1.5,-.08]);add(exp,new THREE.TorusGeometry(.06,.03,8,16,Math.PI),'steel',[-.04,1.58,-.08]);
-add(exp,cyl(.025,.28,12),new THREE.MeshStandardMaterial({color:0xbfe3f5,transparent:true,opacity:.6}),[.32,1.15,-.2]);add(exp,cyl(.012,.12,8),new THREE.MeshStandardMaterial({color:0x2a8fd1}),[.32,1.12,-.2]);
+add(exp,cyl(.025,.28,12),new THREE.MeshStandardMaterial({color:0xbfe3f5,transparent:true,opacity:.6}),[.32,1.15,-.2]);const tankG=add(exp,cyl(.012,1,8).translate(0,.5,0),new THREE.MeshStandardMaterial({color:0x2a8fd1,emissive:0x0a3a5a}),[.32,1.02,-.2]);
 for(const y of[1.02,1.28])pipeSeg(exp,[.2,y,-.2],[.32,y,-.2],.015,.008,false,'steel');
 /* bath instruments on the front head: level glass, thermometer, temperature switch */
 const ins=part('instr','Bath level glass, thermometer and high-temperature switch','Bath instruments',[.8,0,0],[2.35,.75,-.42]);
-add(ins,cyl(.028,.6,12),new THREE.MeshStandardMaterial({color:0xbfe3f5,transparent:true,opacity:.55}),[2.36,.34,-.42]);const lvlM=add(ins,cyl(.014,.52,8),new THREE.MeshStandardMaterial({color:0x2a8fd1,emissive:0x0a3a5a}),[2.36,.3,-.42]);
+add(ins,cyl(.028,.6,12),new THREE.MeshStandardMaterial({color:0xbfe3f5,transparent:true,opacity:.55}),[2.36,.34,-.42]);const lvlM=add(ins,cyl(.014,1,8).translate(0,.5,0),new THREE.MeshStandardMaterial({color:0x2a8fd1,emissive:0x0a3a5a}),[2.36,.06,-.42]);
 for(const y of[.06,.62])pipeSeg(ins,[2.12,y,-.42],[2.36,y,-.42],.018,.01,false,'steel');add(ins,cyl(.035,.04,12),'steel',[2.36,.66,-.42]);
 gauge(ins,'tb',[2.36,.42,-.15],100,'°C',Math.PI/2,.7);pipeSeg(ins,[2.18,.42,-.15],[2.33,.42,-.15],.015,.01,false,'ss');
 add(ins,rbox(.09,.12,.09,.01),'ss',[2.3,-.05,-.4]);pipeSeg(ins,[2.18,-.05,-.4],[2.26,-.05,-.4],.015,.01,false,'ss');
+add(ins,cyl(.05,.42,20),'body',[2.42,.2,-.62]);for(const y of[.05,.35])pipeSeg(ins,[2.14,y,-.62],[2.42,y,-.62],.018,.01,false,'steel');add(ins,rbox(.09,.09,.08,.01),'yellow',[2.42,.47,-.62]);const lswLv=miniValve(ins,[2.42,-.05,-.62],'y','yellow');
+const drn=part('drain','Bath drain valve','Drain valve',[0,-.3,.4],[-1.0,-.7,.3]);pipeSeg(drn,[-1.0,-.74,0],[-1.0,-.88,0],.025,.015,false,'galv');const drainLv=miniValve(drn,[-1.0,-.93,0],'y');add(drn,cyl(.022,.05,6),'nut',[-1.0,-1.0,0]);
+const puddle=new THREE.Mesh(new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x1c4a5c,roughness:.05,metalness:.2,transparent:true,opacity:.7}));puddle.position.set(-1.0,-1.097,.2);world.add(puddle);
+const fil=part('fill','Bath fill connection','Fill connection',[-.4,0,0],[-2.5,-.2,-.45]);pipeSeg(fil,[-2.12,-.45,-.45],[-2.4,-.45,-.45],.03,.02,false,'galv');const fillLv=miniValve(fil,[-2.46,-.45,-.45],'x');add(fil,cylX(.035,.05,6),'nut',[-2.55,-.45,-.45]);
+const drum=new THREE.Group();world.add(drum);{const dm=new THREE.MeshStandardMaterial({color:0x1f5fa8,metalness:.4,roughness:.5});const b=new THREE.Mesh(cyl(.28,.85,32),dm);b.position.set(-3.2,-.875,1.1);drum.add(b);for(const y of[-1.1,-.65]){const r=new THREE.Mesh(new THREE.TorusGeometry(.283,.012,6,32).rotateX(Math.PI/2),dm);r.position.set(-3.2,y,1.1);drum.add(r);}
+ const pm=new THREE.Mesh(cyl(.025,.55,10),mat('steel'));pm.position.set(-3.2,-.25,1.1);drum.add(pm);const hd=new THREE.Mesh(box(.2,.03,.03),mat('red'));hd.position.set(-3.2,.03,1.1);drum.add(hd);
+ const hc=new THREE.CatmullRomCurve3([new V(-3.2,-.1,1.1),new V(-2.95,-.2,.95),new V(-2.8,-1.25,.6),new V(-2.62,-1.0,-.2),new V(-2.56,-.45,-.45)]);drum.add(new THREE.Mesh(new THREE.TubeGeometry(hc,40,.018,8),new THREE.MeshStandardMaterial({color:0x222222,roughness:.8})));}
 /* process inlet (70 bar, cold) and outlet piping with letdown valve */
 const suc=part('inlet','Process gas inlet and isolation valve','Gas inlet',[0,0,0],[-3.4,.75,.25]);
 pipeSeg(suc,[-4.9,-.75,0],[-4.02,-.75,0]);pipeSeg(suc,[-3.78,-.75,0],[-3.0,-.75,0]);joint(suc,[-3.0,-.75,0]);pipeSeg(suc,[-3.0,-.75,0],[-3.0,ROWS[0],0]);joint(suc,[-3.0,ROWS[0],0]);pipeSeg(suc,[-3.0,ROWS[0],0],[-2.12,ROWS[0],0]);
@@ -445,12 +517,12 @@ add(suc,toX(ring(.085,.17,0,.05,32),1,-2.3).translate(0,ROWS[0],0),'body',[0,0,0
 gauge(suc,'pi',[-3.0,.05,.2],100);add(suc,cylZ(.015,.1,8),'ss',[-3.0,.05,.12]);
 const SV=smallValve(part('sucValve','Inlet isolation valve','Inlet valve',[0,0,0],[-3.9,-.45,.3]),'x',[-3.9,-.75,0]);
 const dis=part('outlet','Heated gas outlet','Gas outlet',[0,0,0],[.2,.6,-1.3]);
-pipeSeg(dis,[-2.12,ROWS[3],0],[-2.75,ROWS[3],0]);add(dis,toX(ring(.085,.17,0,.05,32),1,-2.3).translate(0,ROWS[3],0),'body',[0,0,0],null,true);joint(dis,[-2.75,ROWS[3],0]);pipeSeg(dis,[-2.75,ROWS[3],0],[-2.75,ROWS[3],-1.3]);joint(dis,[-2.75,ROWS[3],-1.3]);
-pipeSeg(dis,[-2.75,ROWS[3],-1.3],[-1.72,ROWS[3],-1.3]);pipeSeg(dis,[-1.48,ROWS[3],-1.3],[2.45,ROWS[3],-1.3]);
-pipeSeg(dis,[2.75,ROWS[3],-1.3],[4.9,ROWS[3],-1.3],.13,.115);
+pipeSeg(dis,[-2.12,ROWS[3],0],[-2.75,ROWS[3],0]);add(dis,toX(ring(.085,.17,0,.05,32),1,-2.3).translate(0,ROWS[3],0),'body',[0,0,0],null,true);joint(dis,[-2.75,ROWS[3],0]);joint(dis,[-2.75,ROWS[3],-1.3]);
+const OUTP=[pipeSeg(dis,[-2.75,ROWS[3],-.05],[-2.75,ROWS[3],-1.3]),pipeSeg(dis,[-2.75,ROWS[3],-1.3],[-1.72,ROWS[3],-1.3]),pipeSeg(dis,[-1.48,ROWS[3],-1.3],[2.45,ROWS[3],-1.3]),pipeSeg(dis,[2.75,ROWS[3],-1.3],[4.9,ROWS[3],-1.3],.13,.115)];
 for(const x of[-2.75,0,2.0,3.8])add(dis,box(.08,ROWS[3]+.98,.08),'galv',[x,(ROWS[3]-1.1)/2-.08,-1.3]);
 gauge(dis,'pg',[1.9,.6,-1.18],100);add(dis,cyl(.015,.22,8),'ss',[1.9,.45,-1.3]);gauge(dis,'pl',[3.3,.6,-1.18],100);add(dis,cyl(.015,.22,8),'ss',[3.3,.45,-1.3]);
 const DV=smallValve(part('disValve','Outlet isolation valve','Outlet valve',[0,0,0],[-1.6,.6,-1.0]),'x',[-1.6,ROWS[3],-1.3]);
+for(const m of OUTP)for(const q of[].concat(m.material))q.clippingPlanes=[topPlane];
 const pcv=part('pcv','Pressure letdown valve (PCV)','Letdown valve',[0,.6,.5],[2.6,1.25,-1.0]);
 add(pcv,new THREE.SphereGeometry(.13,24,16),'body',[2.6,ROWS[3],-1.3]);for(const e of[-1,1])add(pcv,cylX(.15,.04,32),'body',[2.6+e*.14,ROWS[3],-1.3]);
 add(pcv,cyl(.02,.32,8),'machined',[2.6,ROWS[3]+.28,-1.3]);for(const e of[-1,1])add(pcv,box(.025,.3,.025),'steel',[2.6+e*.08,ROWS[3]+.27,-1.3]);
@@ -462,31 +534,36 @@ const feeler=new THREE.Group();world.add(feeler);feeler.visible=false;
 const GPATH=[];function gpath(pts,n,r,kind){const P=pts.map(q=>new V(...q));const L=[0];for(let i=1;i<P.length;i++)L.push(L[i-1]+P[i].distanceTo(P[i-1]));GPATH.push({P,L,T:L[L.length-1],n,r,kind});return GPATH[GPATH.length-1];}
 const cp=[[-4.9,-.75,0],[-3.0,-.75,0],[-3.0,ROWS[0],0],[CX0,ROWS[0],0]];for(let i=0;i<ROWS.length;i++){const xe=i%2===0?CX1:CX0;cp.push([xe,ROWS[i],0]);if(i<ROWS.length-1){const y=(ROWS[i]+ROWS[i+1])/2,R=(ROWS[i]-ROWS[i+1])/2,s=i%2===0?1:-1;for(let k=1;k<6;k++){const a=k/6*Math.PI;cp.push([xe+s*Math.sin(a)*R,y+Math.cos(a)*R,0]);}cp.push([xe,ROWS[i+1],0]);}}
 const iC0=4,iC1=cp.length;cp.push([-2.75,ROWS[3],0],[-2.75,ROWS[3],-1.3],[2.6,ROWS[3],-1.3]);const iP=cp.length-1;cp.push([4.9,ROWS[3],-1.3]);
-const PG=gpath(cp,520,.03,'proc');PG.u0=PG.L[iC0-1]/PG.T;PG.u1=PG.L[iC1-1]/PG.T;PG.uP=PG.L[iP]/PG.T;
+const PG=gpath(cp,900,.03,'proc');PG.u0=PG.L[iC0-1]/PG.T;PG.u1=PG.L[iC1-1]/PG.T;PG.uP=PG.L[iP]/PG.T;
 const FL1=gpath([[BX-.1,FTL,0],[-1.45,FTL,0]],260,.15,'flame');
 const fp=[[0,0]];const FLU=[];{const L0=[];for(let k=0;k<=10;k++){const a=-Math.PI/2-k/10*Math.PI;L0.push([-1.45+Math.cos(a)*(FTU-FTL)/2,(FTU+FTL)/2+Math.sin(a)*(FTU-FTL)/2,0]);}}
 const FG=gpath([[.4,FTL,0],[-1.45,FTL,0],...Array.from({length:9},(_,k)=>{const a=-Math.PI/2-(k+1)/10*Math.PI;return[-1.45+Math.cos(a)*(FTU-FTL)/2,(FTU+FTL)/2-Math.sin(a)*(FTU-FTL)/2*-1,0];}),[-1.45,FTU,0],[2.5,FTU,0],[2.5,3.5,0]],240,.1,'flue');
 const BB=gpath([[0,0,0],[0,1,0]],160,0,'bath');
+const FGP=[[3.4,-1.1,.4],[3.4,-.15,.4],[2.55,-.15,.4],[2.55,-.4,.4],[2.55,-.4,.22],[2.3,-.4,0]].map(q=>new V(...q));const FGL=[0];for(let i=1;i<FGP.length;i++)FGL.push(FGL[i-1]+FGP[i].distanceTo(FGP[i-1]));const FGN=70,fgU=new Float32Array(FGN).map(()=>Math.random()),fgP=new Float32Array(FGN*3);
+const fgG=new THREE.BufferGeometry();fgG.setAttribute('position',new THREE.BufferAttribute(fgP,3));const fgPts=new THREE.Points(fgG,new THREE.PointsMaterial({size:.045,map:T.dot,color:0xffd23a,transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));fgPts.frustumCulled=false;fgPts.renderOrder=6;world.add(fgPts);
 let GN=0;for(const pa of GPATH){pa.i0=GN;GN+=pa.n;}
 const gU=new Float32Array(GN),gO=new Float32Array(GN*3),gP=new Float32Array(GN*3),gC=new Float32Array(GN*3);
 for(let i=0;i<GN;i++){gU[i]=Math.random();const a=Math.random()*6.283,r=Math.sqrt(Math.random());gO[i*3]=Math.cos(a)*r;gO[i*3+1]=Math.sin(a)*r;gO[i*3+2]=Math.random();}
 const gG=new THREE.BufferGeometry();gG.setAttribute('position',new THREE.BufferAttribute(gP,3));gG.setAttribute('color',new THREE.BufferAttribute(gC,3));
 const gG2=new THREE.BufferGeometry();gG2.setAttribute('position',gG.attributes.position);gG2.setAttribute('color',gG.attributes.color);gG2.setDrawRange(0,PG.n);gG.setDrawRange(PG.n,GN-PG.n);
 const gPts=new THREE.Points(gG,new THREE.PointsMaterial({size:.06,map:T.dot,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));gPts.frustumCulled=false;gPts.renderOrder=3;world.add(gPts);
-const gPts2=new THREE.Points(gG2,new THREE.PointsMaterial({size:.055,map:T.dot,vertexColors:true,transparent:true,depthWrite:false,toneMapped:false}));gPts2.frustumCulled=false;gPts2.renderOrder=3;world.add(gPts2);
+const gPts2=new THREE.Points(gG2,new THREE.PointsMaterial({size:.085,map:T.dot,vertexColors:true,transparent:true,depthWrite:false,toneMapped:false}));gPts2.frustumCulled=false;gPts2.renderOrder=3;world.add(gPts2);
 const SMN=90,smU=new Float32Array(SMN),smP=new Float32Array(SMN*3),smO=new Float32Array(SMN*2);for(let i=0;i<SMN;i++){smU[i]=Math.random();smO[i*2]=Math.random()-.5;smO[i*2+1]=Math.random()-.5;}
 const smG=new THREE.BufferGeometry();smG.setAttribute('position',new THREE.BufferAttribute(smP,3));const smM=new THREE.PointsMaterial({size:.45,map:T.dot,color:0x3a3a3a,transparent:true,opacity:.5,depthWrite:false});const smPts=new THREE.Points(smG,smM);smPts.frustumCulled=false;world.add(smPts);
 const _q1=new V(),_q2=new V(),_c=new THREE.Color(),_c2=new THREE.Color();
 function gAt(pa,u,i,o){const d=u*pa.T;let k=1;while(k<pa.L.length-1&&pa.L[k]<d)k++;const a=pa.P[k-1],b=pa.P[k],t=(d-pa.L[k-1])/(pa.L[k]-pa.L[k-1]||1);o.lerpVectors(a,b,Math.min(1,t));_q1.subVectors(b,a).normalize();
  const p=gO[i*3]*pa.r,q=gO[i*3+1]*pa.r;if(Math.abs(_q1.x)>.7){o.y+=p;o.z+=q;}else if(Math.abs(_q1.y)>.7){o.x+=p;o.z+=q;}else{o.x+=p;o.y+=q;}return k;}
-function tcol(T,o){const t=Math.max(0,Math.min(1,(T-10)/50));o.setRGB(.12+.88*t,.5-.1*t,1-.92*t);return o;}
+function tcol(T,o){const t=Math.max(0,Math.min(1,(T-10)/50));o.setRGB(.05+.95*t,.35+.05*t,1-.95*t);return o;}
 /* simulation */
 const VALVE={state:()=>({f:0,k:1}),sq:(hy,hz)=>[hy,hz]};
 const wheel=new THREE.Group();function lcd(){}const drainH=new THREE.Object3D();const HOT=null,crank={},flyP={};
 function pumpTick(dt,now){
  if(!S.power||S.locked||!S.fuel||S.vent)S.run=S.run&&S.power&&!S.locked&&S.fuel&&!S.vent;
  /* burner management sequence: purge, pilot, main flame */
- if(!S.run){S.seq='off';S.seqT=0;}else{S.seqT+=dt;if(S.seq==='off'){S.seq='purge';S.seqT=0;}else if(S.seq==='purge'&&S.seqT>3){S.seq='pilot';S.seqT=0;}else if(S.seq==='pilot'&&S.seqT>2.5){S.seq='firing';S.seqT=0;}}
+ const trip=w=>{S.run=false;S.trip=w;S.seq='lockout';S.seqT=0;};
+ if(S.leak&&S.tab!=='maintain')S.level=Math.max(.15,S.level-dt*.022);if(S.fill)S.level=Math.min(1.15,S.level+dt*.06);
+ if(S.run&&S.level<.35&&S.seq!=='lockout')trip('LOW BATH LEVEL');
+ if(!S.run){if(S.seq!=='lockout')S.seq='off';S.seqT=0;}else{S.seqT+=dt;if(S.seq==='off'||S.seq==='lockout'){S.seq='purge';S.seqT=0;}else if(S.seq==='purge'&&S.seqT>3){S.seq='pilot';S.seqT=0;}else if(S.seq==='pilot'&&S.seqT>2.5){if(S.ff)trip('FLAME FAILURE');else{S.seq='firing';S.seqT=0;}}else if(S.seq==='firing'&&S.ff&&S.seqT>1.5)trip('FLAME FAILURE');}
  const tgt=S.seq==='firing'?Math.max(.22,Math.min(1,(S.set+2-S.bathT)/4)):0;S.flame+=(tgt-S.flame)*Math.min(1,dt*1.5);S.rpm=S.flame>.05?990:0;
  const q=S.dv*(S.sucOpen&&S.disOpen?1:0);S.q=q;const Qin=S.flame*(S.dirty?.5:1)*(1-.25*S.soot);
  const kt=S.tab==='maintain'&&S.step<9?.12:3;S.bathT+=kt*(Qin-q*(S.bathT-15)/60-(S.bathT-30)/600)*dt;S.bathT=Math.max(15,Math.min(95,S.bathT));
@@ -503,11 +580,19 @@ function pumpTick(dt,now){
  for(const[v,o,t]of[[SV,S.sucOpen,-Math.PI/2],[DV,S.disOpen,-Math.PI/2]]){const tg=o?0:t;v.lv.rotation.z+=(tg-v.lv.rotation.z)*Math.min(1,dt*4);v.bG.rotation.z=v.lv.rotation.z;}
  const nd=(id,v)=>{if(needles[id])needles[id].piv.rotation.z=-(-135+270*Math.max(0,Math.min(1,v/needles[id].max)))*Math.PI/180;};
  nd('pf',S.pf);nd('tb',S.bathT);nd('pi',q>.01||S.sucOpen?70:0);nd('pg',S.disOpen?69:0);nd('pl',S.disOpen?30:0);
+ /* level, drain, fill, scanner, planes */
+ {const lv=S.level;lvlBase.constant=Math.min(lv,.735);lvlPlane.copy(lvlBase).applyMatrix4(world.matrixWorld);topBase.constant=ROWS[3]+cutC*3;topPlane.copy(topBase).applyMatrix4(world.matrixWorld);
+  const ly=Math.min(lv,.728);surfM.visible=bathM.visible&&lv<.725;surfM.position.set(0,ly,0);surfM.scale.set(1,1,2*Math.sqrt(Math.max(0,.728*.728-ly*ly)));
+  tankW.visible=lv>.88;tankW.position.y=Math.min(lv,1.4);tankG.scale.y=Math.max(.001,Math.min(1.28,lv)-1.02);lvlM.scale.y=Math.max(.001,Math.min(.62,lv)-.06);
+  drainLv.rotation.y+=((S.leak?-.5:-Math.PI/2)-drainLv.rotation.y)*Math.min(1,dt*4);fillLv.rotation.y+=((S.fill?0:-Math.PI/2)-fillLv.rotation.y)*Math.min(1,dt*4);lswLv.rotation.y+=((S.lsw?0:-Math.PI/2)-lswLv.rotation.y)*Math.min(1,dt*4);
+  S.puddle=(S.puddle||0)+((S.leak||S.level<.9&&S.tab==='maintain'&&S.scen===1&&S.step<3?1:0)-(S.puddle||0))*Math.min(1,dt*.3);puddle.visible=S.puddle>.03;puddle.scale.setScalar(.05+.45*S.puddle);
+  drum.visible=S.drum;S.scanE+=(S.scan-S.scanE)*Math.min(1,dt*1.5);{const a=cl(S.scanE/.3),b=ease(cl((S.scanE-.3)/.7));scG.position.set(SC0.x+b*(3.1-SC0.x-bG.position.x),SC0.y+.15*a+b*(-1.06-SC0.y-.15),SC0.z+b*(1.6-SC0.z));scG.rotation.z=b*1.1;}}
  /* flame body */
  {const fl=S.flame,on=fl>.05,w=1+.08*Math.sin(now*.031)+.05*Math.sin(now*.017);const L=(S.dirty?1.9:1.05)*(.45+.55*fl);flameG.visible=on||S.seq==='pilot';
   fOut.visible=fIn.visible=on;const r=(S.dirty?1.15:.9)*(.6+.4*fl);fOut.scale.set(L*w,r,r);fIn.scale.set(L*(S.dirty?.25:.45)*w,1,1);
-  fOut.material.color.setHex(S.dirty?0xffa020:0x4f7dff);fOut.material.opacity=(S.dirty?.6:.5)*(.5+.5*fl);fIn.material.color.setHex(S.dirty?0xfff0a0:0xbfd4ff);fIn.material.opacity=S.dirty?.25:.7;pilotM.visible=S.seq==='pilot'||on;}
+  fOut.material.color.setHex(S.dirty?0xffa020:0x4f7dff);fOut.material.opacity=(S.dirty?.6:.5)*(.5+.5*fl);fIn.material.color.setHex(S.dirty?0xfff0a0:0xbfd4ff);fIn.material.opacity=S.dirty?.25:.7;pilotM.visible=(S.seq==='pilot'&&(!S.ff||Math.sin(now*.05)>.6))||on;pilotM.scale.setScalar(S.ff?.5:1);}
  /* particles */
+ {const on=S.showGas&&S.explode<.01&&(S.flame>.05||S.seq==='pilot');fgPts.visible=on;if(on){const v=S.seq==='pilot'?.25:.25+.9*S.flame;const T2=FGL[FGL.length-1];for(let i=0;i<FGN;i++){let u=fgU[i]+dt*v/T2*(.8+.4*((i*7)%10)/10);if(u>1)u-=1;fgU[i]=u;const d=u*T2;let k=1;while(k<FGL.length-1&&FGL[k]<d)k++;const t=(d-FGL[k-1])/(FGL[k]-FGL[k-1]);_q2.lerpVectors(FGP[k-1],FGP[k],t);fgP[i*3]=_q2.x;fgP[i*3+1]=_q2.y;fgP[i*3+2]=_q2.z;}fgG.attributes.position.needsUpdate=true;}}
  const show=S.showGas&&S.explode<.01;gPts.visible=show;gPts2.visible=show;smPts.visible=show&&S.flame>.1;
  if(show){const dirty=S.dirty,fl=S.flame,Lf=(dirty?1.9:1.1)*(.5+.5*fl);
   for(const pa of GPATH){for(let q2=0;q2<pa.n;q2++){const i=pa.i0+q2,j=i*3;let u=gU[i];
@@ -518,7 +603,7 @@ function pumpTick(dt,now){
     if(pil){_c.setRGB(.3,.5,1);}else if(dirty){_c.setRGB(1,.62-.2*u,.12);if(u>.7)_c.multiplyScalar(1.6-u);}else{_c.setRGB(.3+.3*u,.5+.2*u,1).multiplyScalar(1.2-u);}
     _c.multiplyScalar(pil?.9:.55+.45*fl);}
    else if(pa.kind==='flue'){if(fl<.05){gP[j+1]=-99;continue;}u+=dt*.35*(.7+.6*gO[j+2])*(.4+.6*fl);if(u>1)u-=1;gU[i]=u;gAt(pa,u,i,_q2);const k2=1-u;_c.setRGB(.55*k2+.12,.28*k2+.1,.1*k2+.08);if(dirty)_c.multiplyScalar(.7);}
-   else{if(fl<.05){gP[j+1]=-99;continue;}u+=dt*.08*(.6+.8*gO[j+2]);if(u>1)u-=1;gU[i]=u;const x=-1.4+gO[j+2]*3.3;_q2.set(x,-.25+u*.95,-Math.abs(gO[j])*.6);_c.setRGB(.55,.85,1).multiplyScalar(.35*(1-u)*fl);}
+   else{if(fl<.05){gP[j+1]=-99;continue;}u+=dt*.08*(.6+.8*gO[j+2]);if(u>1)u-=1;gU[i]=u;const x=-1.4+gO[j+2]*3.3;_q2.set(x,-.25+u*(Math.min(S.level,.7)+.25),-Math.abs(gO[j])*.6);_c.setRGB(.55,.85,1).multiplyScalar(.35*(1-u)*fl);}
    gP[j]=_q2.x;gP[j+1]=_q2.y;gP[j+2]=_q2.z;gC[j]=_c.r;gC[j+1]=_c.g;gC[j+2]=_c.b;}}
   gG.attributes.position.needsUpdate=true;gG.attributes.color.needsUpdate=true;
   smM.color.setHex(dirty?0x2e2e2e:0xd8d8d8);smM.opacity=(dirty?.55:.12)*fl;
@@ -802,7 +887,7 @@ const gas=new THREE.Points(gg,gm);gas.frustumCulled=false;world.add(gas);
 const segFrac=h=>{const R=.3;if(h<=-R)return 0;if(h>=R)return 1;const u=h/R;return 1-(Math.acos(u)-u*Math.sqrt(1-u*u))/Math.PI;};
 
 /* ---------- state ---------- */
-const S={seq:'firing',seqT:0,flame:1,bathT:70,set:70,tout:60,tlet:40,pf:1.25,fuel:true,vent:false,dirty:false,soot:.1,liftE:0,bath:true,opening:1,target:1,running:false,power:true,gas:true,cut:true,showGas:true,showElec:true,labels:false,run:true,rpm:990,dv:1,disOpen:true,sucOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,guardE:0,spacerE:0,laser:false,cav:false,ps:2,pd:10,q:.8,amp:60,vib:2,ang:0,explode:0,exT:0,sel:null,iso:false,step:-1,tab:'operate',hl:[],cycle:false,slow:false,phHE:'',phCE:'',site:true,lift:0,bolts:0,locked:false,drain:false};
+const S={scen:0,level:1.15,leak:false,ff:false,trip:'',scan:0,scanE:0,drum:false,fill:false,lsw:false,seq:'firing',seqT:0,flame:1,bathT:70,set:70,tout:60,tlet:40,pf:1.25,fuel:true,vent:false,dirty:false,soot:.1,liftE:0,bath:true,opening:1,target:1,running:false,power:true,gas:true,cut:true,showGas:true,showElec:true,labels:false,run:true,rpm:990,dv:1,disOpen:true,sucOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,guardE:0,spacerE:0,laser:false,cav:false,ps:2,pd:10,q:.8,amp:60,vib:2,ang:0,explode:0,exT:0,sel:null,iso:false,step:-1,tab:'operate',hl:[],cycle:false,slow:false,phHE:'',phCE:'',site:true,lift:0,bolts:0,locked:false,drain:false};
 let gasLevel=1,cutC=0,flow=1;
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600);}
 function cmd(c){if(c==='stop'){S.running=false;S.target=S.opening;S.cycle=false;ui();return;}if(!S.power){toast('Motor power is isolated. Use the handwheel.');return;}S.target=c==='open'?1:0;S.running=Math.abs(S.target-S.opening)>.001;ui();}
@@ -818,9 +903,9 @@ function fly(k,tgt){let[p,t]=VIEWS[k]||[null,null];if(tgt){t=tgt;p=[t[0]+2.2,t[1
 const ease=u=>u<.5?2*u*u:1-(-2*u+2)**2/2;
 
 /* ---------- UI ---------- */
-function tab(t){const was=S.tab;S.tab=t;if(was==='maintain'&&t!=='maintain'){S.cut=true;}document.body.classList.toggle('mt',t==='maintain');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));if(t==='maintain')goStep(S.step<0?0:S.step);else if(S.lift||S.bolts||S.locked||S.drain||!S.power||!S.gas||S.cycle||S.hl.length||!S.run||S.guard||S.spacer||S.filled<1||S.exT||!S.fuel||S.vent||S.dirty||S.soot>.2){Object.assign(S,{lift:0,bolts:0,locked:false,drain:false,power:true,gas:true,cycle:false,showElec:true,hl:[],run:true,sucOpen:true,disOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,laser:false,exT:0,fuel:true,vent:false,dirty:false,soot:.1,liftE:0});look();}ui();}
+function tab(t){const was=S.tab;S.tab=t;if(was==='maintain'&&t!=='maintain'){S.cut=true;}document.body.classList.toggle('mt',t==='maintain');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+t));if(t==='maintain')goStep(S.step<0?0:S.step);else if(S.lift||S.bolts||S.locked||S.drain||!S.power||!S.gas||S.cycle||S.hl.length||!S.run||S.guard||S.spacer||S.filled<1||S.exT||!S.fuel||S.vent||S.dirty||S.soot>.2||S.leak||S.ff||S.trip||S.level<1.1||S.drum){Object.assign(S,{lift:0,bolts:0,locked:false,drain:false,power:true,gas:true,cycle:false,showElec:true,hl:[],run:true,sucOpen:true,disOpen:true,filled:1,oil:1,oilDrain:false,guard:0,spacer:0,laser:false,exT:0,fuel:true,vent:false,dirty:false,soot:.1,liftE:0,level:1.15,leak:false,ff:false,trip:'',scan:0,drum:false,fill:false,seq:'off'});look();}ui();}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
-$('#b-open').onclick=()=>{if(!S.power||S.locked){toast('BMS power is isolated.');return;}if(!S.fuel||S.vent){toast('Open the fuel gas supply first.');return;}S.run=true;};$('#b-stop').onclick=()=>{S.run=false;};$('#b-close').onclick=()=>{S.dirty=!S.dirty;readouts();};$('#b-ball').onclick=()=>{S.sel=null;if(S.tab!=='operate')tab('operate');S.cut=true;if(S.xray){S.xray=false;look();}ui();fly('ballv');};
+$('#b-open').onclick=()=>{if(!S.power||S.locked){toast('BMS power is isolated.');return;}if(!S.fuel||S.vent){toast('Open the fuel gas supply first.');return;}if(S.level<.4){toast('Low bath level: stop the leak and top up the bath first.');return;}S.trip='';if(S.seq==='lockout')S.seq='off';S.run=true;};$('#b-lvl').onclick=()=>{S.leak=!S.leak;if(!S.leak)S.level=1.15;readouts();};$('#b-ff').onclick=()=>{S.ff=!S.ff;readouts();};$('#b-stop').onclick=()=>{S.run=false;};$('#b-close').onclick=()=>{S.dirty=!S.dirty;readouts();};$('#b-ball').onclick=()=>{S.sel=null;if(S.tab!=='operate')tab('operate');S.cut=true;if(S.xray){S.xray=false;look();}ui();fly('ballv');};
 $('#hw').oninput=e=>{S.dv=e.target.value/100;};
 const tg={'c-cut':'cut','c-gas':'showGas','c-elec':'showElec','c-lab':'labels','c-pwr':'power','c-site':'site','c-xray':'xray','c-slow':'bath'};const XR=new Set(['shell','exptank','stack']);
 for(const id in tg)$('#'+id).onchange=e=>{S[tg[id]]=e.target.checked;if(id==='c-xray'){if(S.xray)S.cut=false;look();}if(id==='c-cut'&&S.cut&&S.xray){S.xray=false;look();}if(id==='c-pwr'&&!S.power){S.running=false;S.cycle=false;}ui();};
@@ -833,27 +918,29 @@ $('#plist').innerHTML=parts.map((p,i)=>`<button data-i="${i}">${p.name}</button>
 $('#plist').onclick=e=>{const b=e.target.closest('button');if(b)select(parts[+b.dataset.i]);};
 function card(){const p=S.sel,c=$('#card');if(!p){c.innerHTML='<p class="empty">Tap any part in the 3D view, or a name above, to see what it does and how it is maintained.</p>';return;}const[w,m,mt,f]=p.info;c.innerHTML=`<h3>${p.name}</h3><p class="note">${w}</p><p class="sn">Typical material: ${m}</p><h4>Maintenance checks</h4><ul>${mt.map(x=>`<li>${x}</li>`).join('')}</ul><h4>What goes wrong</h4><ul>${f.map(x=>`<li>${x}</li>`).join('')}</ul><div class="row2"><button id="focus">Focus camera</button><button id="clr">Clear</button></div>`;
  $('#focus').onclick=()=>{const v=p.lab.getWorldPosition(new V());world.worldToLocal(v);fly(null,[v.x,v.y,v.z]);};$('#clr').onclick=()=>{S.iso=false;select(null);};}
-const DEF={fuel:true,vent:false,dirty:false,soot:.1,power:true,locked:false,gas:true,drain:false,lift:0,bolts:0,cycle:false,cut:false,slow:false,xray:false,elec:true,open:1,run:false,sucOpen:true,disOpen:true,filled:1,oil:1,guard:0,spacer:0};
+const DEF={level:1.15,leak:false,ff:false,trip:'',scan:0,drum:false,fill:false,fuel:true,vent:false,dirty:false,soot:.1,power:true,locked:false,gas:true,drain:false,lift:0,bolts:0,cycle:false,cut:false,slow:false,xray:false,elec:true,open:1,run:false,sucOpen:true,disOpen:true,filled:1,oil:1,guard:0,spacer:0};
 function goStep(i){S.step=Math.max(0,Math.min(STEPS.length-1,i));const st=STEPS[S.step],x={...DEF,...st.init};
  Object.assign(S,{power:x.power,locked:x.locked,gas:x.gas,drain:x.drain,lift:x.lift,bolts:x.bolts,cycle:x.cycle,cut:x.cut,showElec:x.elec,opening:x.open,target:x.open,running:false,exT:0,explode:0,run:x.run,rpm:x.run?990:0,sucOpen:x.sucOpen,disOpen:x.disOpen,filled:x.filled,oil:x.oil,oilDrain:false,guard:x.guard,spacer:x.spacer,guardE:x.guard,spacerE:x.spacer,laser:false,cav:!!x.cav,dv:1});
- Object.assign(S,{fuel:x.fuel,vent:x.vent,dirty:!!x.dirty,soot:x.soot,liftE:x.lift?1:0,seq:x.run?'firing':'off',seqT:0,flame:x.run?1:0,pf:x.fuel&&!x.vent?1.3:0});if(x.bathT!=null)S.bathT=x.bathT;
+ Object.assign(S,{level:x.level,leak:x.leak,ff:x.ff,trip:x.trip,scan:x.scan,scanE:x.scan,drum:x.drum,fill:x.fill,lsw:false,fuel:x.fuel,vent:x.vent,dirty:!!x.dirty,soot:x.soot,liftE:x.lift?1:0,seq:x.run?'firing':x.trip?'lockout':'off',seqT:0,flame:x.run?1:0,pf:x.fuel&&!x.vent?1.3:0});if(x.bathT!=null)S.bathT=x.bathT;
  stepT=0;M={};setScript(A,st.A);setScript(B,st.B);
  S.hl=st.hl;S.sel=null;S.iso=false;look();fly(st.v);
  $('#sn').textContent=`Step ${S.step+1} of ${STEPS.length}`;$('#mstep').textContent=`${S.step+1}/${STEPS.length} · ${st.t}`;$('#pbar').style.width=((S.step+1)/STEPS.length*100)+'%';$('#st-t').textContent=st.t;$('#st-d').textContent=st.d;$('#st-s').textContent=st.s;
  $('#st-p').innerHTML=st.hl.map(id=>`<button class="hl" data-id="${id}">${byId[id].name}</button>`).join('');
  $('#prev').disabled=S.step===0;$('#next').textContent=S.step===STEPS.length-1?'Finish':'Next';ui();}
+function renderScen(){$('#scen').innerHTML=SCEN.map((s,i)=>`<button data-i="${i}" class="${i===S.scen?'cur':''}">${s.n}</button>`).join('');$('#scen-why').textContent=SCEN[S.scen].why;}
+$('#scen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.scen=+b.dataset.i;STEPS=SCEN[S.scen].steps;renderScen();goStep(0);};renderScen();
 $('#prev').onclick=()=>goStep(S.step-1);$('#mprev').onclick=()=>$('#prev').click();$('#mnext').onclick=()=>$('#next').click();
 let fsOn=false;function setFS(on){fsOn=on;document.body.classList.toggle('fs',on);$('#fsbtn').setAttribute('aria-label',on?'Exit full screen':'Full screen');$('#fsbtn .lbl').textContent=on?'Exit full screen':'Full screen';$('#fsbtn').title=on?'Exit full screen (F)':'Full screen (F)';const el=document.documentElement,cur=document.fullscreenElement||document.webkitFullscreenElement;try{if(on&&!cur){const r=(el.requestFullscreen||el.webkitRequestFullscreen);const p=r&&r.call(el);p&&p.catch&&p.catch(()=>{});}else if(!on&&cur){const x=(document.exitFullscreen||document.webkitExitFullscreen);const p=x&&x.call(document);p&&p.catch&&p.catch(()=>{});}}catch(e){}requestAnimationFrame(resize);setTimeout(resize,300);}
 $('#fsbtn').onclick=()=>setFS(!fsOn);const fsChg=()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement)&&fsOn)setFS(false);else resize();};document.addEventListener('fullscreenchange',fsChg);document.addEventListener('webkitfullscreenchange',fsChg);
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='f'||e.key==='F')setFS(!fsOn);else if(e.key==='Escape'&&fsOn)setFS(false);else if(S.tab==='maintain'&&e.key==='ArrowRight')$('#next').click();else if(S.tab==='maintain'&&e.key==='ArrowLeft')$('#prev').click();});$('#replay').onclick=()=>goStep(S.step);
 $('#next').onclick=()=>{if(S.step===STEPS.length-1){toast('Procedure complete. Heater back in service.');tab('operate');S.step=-1;return;}goStep(S.step+1);};
 $('#st-p').onclick=e=>{const b=e.target.closest('button');if(b)select(byId[b.dataset.id]);};
-function readouts(){const st=S.locked?'Locked out':S.seq==='purge'?'Purging…':S.seq==='pilot'?'Pilot lit…':S.seq==='firing'?(S.dirty?'Firing · lazy flame':'Firing'):'Off';
- $('#r-pos').textContent=st;$('#r-pos').style.color=S.seq==='firing'?(S.dirty?'var(--bad)':'var(--ok)'):'';$('#r-flow').textContent=(S.q*20).toFixed(1)+' MMSCFD';
+function readouts(){const st=S.trip?'TRIP: '+S.trip:S.locked?'Locked out':S.seq==='purge'?'Purging…':S.seq==='pilot'?'Pilot lit…':S.seq==='firing'?(S.dirty?'Firing · lazy flame':'Firing'):'Off';
+ $('#r-pos').textContent=st;$('#r-pos').style.color=S.trip?'var(--bad)':S.seq==='firing'?(S.dirty?'var(--bad)':'var(--ok)'):'';$('#r-flow').textContent=(S.q*20).toFixed(1)+' MMSCFD';
  $('#r-up').textContent=Math.round(S.bathT)+' °C';$('#r-up').style.color=S.bathT<60?'var(--bad)':'';$('#r-dn').textContent='15 °C';$('#r-act').textContent=Math.round(S.tout)+' °C';$('#r-pwr').textContent=Math.round(S.tlet)+' °C';
  {const m=S.tlet-16;$('#r-he').textContent=(m>=0?'+':'')+Math.round(m)+' °C';$('#r-he').style.color=m<5?'var(--bad)':m<12?'#f2b705':'var(--ok)';}
  $('#r-ce').textContent=S.pf.toFixed(1)+' bar';$('#r-ce').style.color='';
- $('#hw').value=Math.round(S.dv*100);$('#hwv').textContent=Math.round(S.dv*100)+'%';$('#b-close').setAttribute('aria-pressed',S.dirty);}
+ $('#hw').value=Math.round(S.dv*100);$('#hwv').textContent=Math.round(S.dv*100)+'%';$('#b-close').setAttribute('aria-pressed',S.dirty);$('#b-lvl').setAttribute('aria-pressed',S.leak);$('#b-ff').setAttribute('aria-pressed',S.ff);}
 function ui(){for(const id in tg)$('#'+id).checked=!!S[tg[id]];setScene(S.site);
  $('#ex').value=Math.round(S.exT*100);$('#exv').textContent=Math.round(S.exT*100)+'%';$('#b-ex').textContent=S.exT>.5?'Assemble':'Explode';
  $('#b-iso').setAttribute('aria-pressed',S.iso&&!!S.sel);
